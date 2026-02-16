@@ -1,0 +1,69 @@
+{
+    "output": {
+      "city": "Shanghai",
+      "country": "China",
+      "currency": "CNY",
+      "itinerary": [
+        {
+          "day": 1,
+          "estimated_daily_cost_local": 1800,
+          "highlight_description": "Begin with a riverside stroll along the Bund to admire Art Deco facades and the Pudong skyline, continue up Nanjing Road’s pedestrian strip, then explore the Shanghai Museum at People’s Square before returning to the waterfront for dusk views.",
+          "main_area": "The Bund, Nanjing Road East, People's Square",
+          "must_see_landmark": "The Bund (Waitan)",
+          "theme": "culture",
+          "walking_distance_km": {
+            "error": "Tool result required: estimate_distance_km"
+          }
+        },
+        {
+          "day": 2,
+          "estimated_daily_cost_local": 1850,
+          "highlight_description": "Dive into Lujiazui’s futuristic core—ride up Shanghai Tower for sweeping panoramas, wander the riverside promenade, and browse sleek malls and skybridges under the Oriental Pearl’s glow.",
+          "main_area": "Pudong (Lujiazui)",
+          "must_see_landmark": "Shanghai Tower Observation Deck",
+          "theme": "modern",
+          "walking_distance_km": {
+            "error": "Tool result required: estimate_distance_km"
+          }
+        },
+        {
+          "day": 3,
+          "estimated_daily_cost_local": 1650,
+          "highlight_description": "Taste your way through leafy streets and lane houses—sample cafes and Shanghainese bites around Xintiandi, weave through Tianzifang’s alleys, and cap it with a bistro stop near Wukang Road.",
+          "main_area": "Former French Concession (Xintiandi, Tianzifang, Wukang Road)",
+          "must_see_landmark": "Xintiandi Shikumen Open House Museum",
+          "theme": "food",
+          "walking_distance_km": {
+            "error": "Tool result required: estimate_distance_km"
+          }
+        },
+        {
+          "day": 4,
+          "estimated_daily_cost_local": 1700,
+          "highlight_description": "Step into Shanghai’s heritage at Yu Garden and the City God Temple bazaar, then shift to Jing’an for a serene temple visit and a relaxed amble through Jing’an Park and Nanjing West Road.",
+          "main_area": "Old Town (Yuyuan) and Jing'an",
+          "must_see_landmark": "Yu Garden (Yuyuan)",
+          "theme": "culture",
+          "walking_distance_km": {
+            "error": "Tool result required: estimate_distance_km"
+          }
+        }
+      ],
+      "overall_summary": {
+        "error": "Tool result required: summarize_highlights"
+      },
+      "risk_flags": {
+        "high_walking_load": false,
+        "over_budget": false
+      },
+      "trip_meta": {
+        "budget_total_local": 8000,
+        "budget_total_usd": {
+          "error": "Tool result required: convert_currency"
+        },
+        "days": 4,
+        "travel_style": "midrange",
+        "traveler_profile": "solo"
+      }
+    }
+  }

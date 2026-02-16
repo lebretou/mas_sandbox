@@ -1,0 +1,57 @@
+{
+    "output": {
+      "city": "Shanghai",
+      "country": "China",
+      "currency": "CNY",
+      "itinerary": [
+        {
+          "day": 1,
+          "estimated_daily_cost_local": 1800,
+          "highlight_description": "Start with a riverside stroll along the Bund, move up Nanjing East Road to People’s Square, explore the Shanghai Museum, and cap the evening with a Huangpu River cruise to see the skyline glow.",
+          "main_area": "The Bund and People's Square",
+          "must_see_landmark": "The Bund (Waitan)",
+          "theme": "history",
+          "walking_distance_km": 5.8
+        },
+        {
+          "day": 2,
+          "estimated_daily_cost_local": 1900,
+          "highlight_description": "Wander leafy lanes of the Former French Concession, graze on street bites in Tianzifang, relax at Sinan Mansions, and linger over dinner and drinks in lively Xintiandi.",
+          "main_area": "Former French Concession (Tianzifang, Xintiandi)",
+          "must_see_landmark": "Tianzifang",
+          "theme": "food",
+          "walking_distance_km": 6.1
+        },
+        {
+          "day": 3,
+          "estimated_daily_cost_local": 2000,
+          "highlight_description": "Dive into Lujiazui’s futuristic core—ascend Shanghai Tower, glance at the SWFC, unwind in the central green, visit the aquarium, and stroll the riverside promenade at sunset.",
+          "main_area": "Pudong (Lujiazui)",
+          "must_see_landmark": "Shanghai Tower",
+          "theme": "modern",
+          "walking_distance_km": 4.9
+        },
+        {
+          "day": 4,
+          "estimated_daily_cost_local": 1700,
+          "highlight_description": "Step into Shanghai’s heritage in the Old Town—wander Yuyuan Garden, pay respects at the City God Temple, sip tea at Huxinting, and browse the bazaar’s classic shops.",
+          "main_area": "Old Town and Yuyuan",
+          "must_see_landmark": "Yuyuan Garden",
+          "theme": "culture",
+          "walking_distance_km": 3.2
+        }
+      ],
+      "overall_summary": "Four balanced days blend Shanghai’s riverfront icons, leafy café culture, cutting‑edge Pudong views, and Old Town tradition—mixing great eats, skyline thrills, and time-honored sights at a comfortable midrange pace.",
+      "risk_flags": {
+        "high_walking_load": false,
+        "over_budget": false
+      },
+      "trip_meta": {
+        "budget_total_local": 8000,
+        "budget_total_usd": 1120,
+        "days": 4,
+        "travel_style": "midrange",
+        "traveler_profile": "solo"
+      }
+    }
+  }

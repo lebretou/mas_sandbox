@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>text distance scatterplot sandbox</title>
+  <style>
+    :root {
+      --bg: #f7f8fc;
+      --panel: #ffffff;
+      --text: #1a1f36;
+      --muted: #5f6b8a;
+      --border: #d9dff0;
+      --accent: #4c6fff;
+      --danger: #c03444;
+      --good: #12846f;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(340px, 440px) 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 6px 14px rgba(24, 42, 88, 0.05);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.4;
+      font-size: 0.92rem;
+    }
+
+    .toolbar {
+      margin-top: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    label {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    select,
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+    }
+
+    .checkline {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .checkline label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text);
+    }
+
+    .buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      cursor: pointer;
+      background: #fff;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button:hover {
+      filter: brightness(0.98);
+    }
+
+    .input-list {
+      margin-top: 12px;
+      display: grid;
+      gap: 7px;
+      max-height: 55vh;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .entry {
+      display: grid;
+      grid-template-columns: 30px 1fr auto;
+      gap: 6px;
+      align-items: start;
+    }
+
+    .entry-index {
+      text-align: right;
+      color: var(--muted);
+      padding-top: 6px;
+      font-size: 0.84rem;
+    }
+
+    .entry textarea {
+      resize: vertical;
+      min-height: 42px;
+      max-height: 140px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.9rem;
+      line-height: 1.35;
+    }
+
+    .entry button {
+      color: var(--danger);
+      border-color: #f0ccd2;
+      align-self: center;
+      font-size: 0.82rem;
+      padding: 6px 8px;
+    }
+
+    .viz-wrap {
+      display: grid;
+      gap: 10px;
+    }
+
+    #plot {
+      width: 100%;
+      height: min(70vh, 760px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .legend {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      max-height: 180px;
+      overflow: auto;
+      background: #fff;
+      display: grid;
+      gap: 4px;
+      font-size: 0.84rem;
+    }
+
+    .legend-item {
+      display: grid;
+      grid-template-columns: 16px 26px 1fr;
+      gap: 6px;
+      align-items: center;
+      color: var(--text);
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .help {
+      color: var(--good);
+      font-size: 0.82rem;
+    }
+
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      transform: translate(10px, 10px);
+      background: rgba(26, 31, 54, 0.96);
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      max-width: 360px;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      opacity: 0;
+      transition: opacity 120ms ease;
+      z-index: 999;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      #plot {
+        height: 52vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <section class="card">
+      <h1>text scatterplot sandbox</h1>
+      <p>enter one text per box, use openai embeddings, and pick a 2d reduction technique to inspect clusters vs outliers.</p>
+
+      <div class="toolbar">
+        <div class="row">
+          <label for="reduction">2d reduction</label>
+          <select id="reduction">
+            <option value="pca">pca</option>
+            <option value="tsne">t-sne</option>
+            <option value="umap">umap</option>
+            <option value="mds">mds</option>
+          </select>
+        </div>
+
+        <div class="row" id="embeddingKeyRow">
+          <label for="openaiKey">openai api key</label>
+          <input id="openaiKey" type="password" placeholder="sk-..." autocomplete="off" />
+        </div>
+
+        <div class="row" id="embeddingModelRow">
+          <label for="embeddingModel">embedding model</label>
+          <input id="embeddingModel" type="text" value="text-embedding-3-small" />
+        </div>
+
+        <div class="row">
+          <label for="iterations">optimizer iterations</label>
+          <input id="iterations" type="number" min="100" max="2500" step="50" value="700" />
+        </div>
+
+        <div class="checkline">
+          <label><input id="lowercase" type="checkbox" checked /> lowercase</label>
+          <label><input id="stripPunctuation" type="checkbox" checked /> strip punctuation</label>
+        </div>
+
+        <div class="buttons">
+          <button id="plotBtn" class="primary">plot</button>
+          <button id="addBtn">add text box</button>
+          <button id="clearBtn">clear all</button>
+          <button id="sampleBtn">load sample</button>
+          <button id="sample2Btn">load sample 2</button>
+          <button id="sample3Btn">load sample 3</button>
+          <button id="sample4Btn">load sample 4</button>
+        </div>
+      </div>
+
+      <div id="inputs" class="input-list"></div>
+      <p class="help">tip: hover points for full text. color intensity = average distance from all other texts.</p>
+      <p class="help">embeddings call the OpenAI API directly from your browser and stay in memory only.</p>
+      <p class="help">pca is deterministic; t-sne and umap are stochastic and can vary slightly per run.</p>
+    </section>
+
+    <section class="viz-wrap">
+      <div class="card">
+        <div class="status">
+          <span id="statusText">ready</span>
+          <span id="countText">0 texts</span>
+        </div>
+        <canvas id="plot" width="1100" height="760"></canvas>
+      </div>
+      <div id="legend" class="legend card"></div>
+    </section>
+  </div>
+
+  <div id="tooltip" class="tooltip"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tsne-js@1.0.3/build/tsne.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/umap-js@1.3.3/lib/umap-js.min.js"></script>
+  <script>
+    const state = {
+      entries: [],
+      texts: [],
+      points: [],
+      transformed: [],
+      scores: [],
+      reduction: "pca",
+      hovering: -1,
+      randomSeed: 42,
+      embeddingCache: new Map(),
+      runId: 0
+    };
+
+    const inputsEl = document.getElementById("inputs");
+    const reductionEl = document.getElementById("reduction");
+    const embeddingKeyRowEl = document.getElementById("embeddingKeyRow");
+    const embeddingModelRowEl = document.getElementById("embeddingModelRow");
+    const openaiKeyEl = document.getElementById("openaiKey");
+    const embeddingModelEl = document.getElementById("embeddingModel");
+    const iterEl = document.getElementById("iterations");
+    const lowercaseEl = document.getElementById("lowercase");
+    const stripEl = document.getElementById("stripPunctuation");
+    const plotBtn = document.getElementById("plotBtn");
+    const addBtn = document.getElementById("addBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const sampleBtn = document.getElementById("sampleBtn");
+    const sample2Btn = document.getElementById("sample2Btn");
+    const sample3Btn = document.getElementById("sample3Btn");
+    const sample4Btn = document.getElementById("sample4Btn");
+    const statusText = document.getElementById("statusText");
+    const countText = document.getElementById("countText");
+    const legendEl = document.getElementById("legend");
+    const canvas = document.getElementById("plot");
+    const ctx = canvas.getContext("2d");
+    const tooltip = document.getElementById("tooltip");
+
+    function seededRandom(seed) {
+      let value = seed % 2147483647;
+      if (value <= 0) value += 2147483646;
+      return function next() {
+        value = value * 16807 % 2147483647;
+        return (value - 1) / 2147483646;
+      };
+    }
+
+    function normalizeText(text) {
+      let out = text.trim();
+      if (lowercaseEl.checked) out = out.toLowerCase();
+      if (stripEl.checked) out = out.replace(/[^\w\s']/g, " ");
+      out = out.replace(/\s+/g, " ").trim();
+      return out;
+    }
+
+    function getEntries() {
+      return [...inputsEl.querySelectorAll("textarea")]
+        .map((t) => t.value)
+        .map((v) => v.trim())
+        .filter((v) => v.length > 0);
+    }
+
+    function createEntry(text = "") {
+      const row = document.createElement("div");
+      row.className = "entry";
+      const idx = document.createElement("div");
+      idx.className = "entry-index";
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.placeholder = "enter one text snippet...";
+      const del = document.createElement("button");
+      del.textContent = "remove";
+      del.addEventListener("click", () => {
+        row.remove();
+        refreshIndices();
+      });
+      row.appendChild(idx);
+      row.appendChild(ta);
+      row.appendChild(del);
+      inputsEl.appendChild(row);
+      refreshIndices();
+    }
+
+    function refreshIndices() {
+      [...inputsEl.querySelectorAll(".entry-index")].forEach((el, i) => {
+        el.textContent = `${i + 1}.`;
+      });
+      countText.textContent = `${getEntries().length} texts`;
+    }
+
+    function cosineDistance(a, b) {
+      let dot = 0;
+      let na = 0;
+      let nb = 0;
+      for (let i = 0; i < a.length; i++) {
+        dot += a[i] * b[i];
+        na += a[i] * a[i];
+        nb += b[i] * b[i];
+      }
+      if (na === 0 && nb === 0) return 0;
+      if (na === 0 || nb === 0) return 1;
+      return 1 - dot / (Math.sqrt(na) * Math.sqrt(nb));
+    }
+
+    function makeEmbeddingCacheKey(model, text) {
+      return `${model}::${text}`;
+    }
+
+    async function getOpenAIEmbeddings(texts) {
+      const apiKey = openaiKeyEl.value.trim();
+      const model = embeddingModelEl.value.trim() || "text-embedding-3-small";
+      if (!apiKey) {
+        return { ok: false, error: "enter your openai api key for embedding mode" };
+      }
+
+      const normalized = texts.map((t) => normalizeText(t));
+      const vectors = new Array(normalized.length);
+      const missingIdx = [];
+      const missingInputs = [];
+
+      normalized.forEach((text, idx) => {
+        const cacheKey = makeEmbeddingCacheKey(model, text);
+        if (state.embeddingCache.has(cacheKey)) {
+          vectors[idx] = state.embeddingCache.get(cacheKey);
+        } else {
+          missingIdx.push(idx);
+          missingInputs.push(text);
+        }
+      });
+
+      const batchSize = 64;
+      for (let start = 0; start < missingInputs.length; start += batchSize) {
+        const end = Math.min(start + batchSize, missingInputs.length);
+        const batch = missingInputs.slice(start, end);
+        statusText.textContent = `requesting embeddings ${start + 1}-${end} of ${missingInputs.length}...`;
+
+        const response = await fetch("https://api.openai.com/v1/embeddings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model,
+            input: batch
+          })
+        }).catch(() => null);
+
+        if (!response) {
+          return { ok: false, error: "network error while calling embeddings api" };
+        }
+        if (!response.ok) {
+          const errorBody = await response.text();
+          const shortError = errorBody.slice(0, 220);
+          return { ok: false, error: `openai error ${response.status}: ${shortError}` };
+        }
+
+        const json = await response.json();
+        const data = Array.isArray(json.data) ? json.data : [];
+        if (data.length !== batch.length) {
+          return { ok: false, error: "embedding response size mismatch" };
+        }
+
+        data.forEach((item, localIdx) => {
+          const embedding = item.embedding;
+          const globalIdx = missingIdx[start + localIdx];
+          vectors[globalIdx] = embedding;
+          const cacheKey = makeEmbeddingCacheKey(model, normalized[globalIdx]);
+          state.embeddingCache.set(cacheKey, embedding);
+        });
+      }
+
+      return { ok: true, vectors };
+    }
+
+    function buildCosineDistanceMatrix(vectors) {
+      const n = vectors.length;
+      const matrix = Array.from({ length: n }, () => new Float64Array(n));
+
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const d = cosineDistance(vectors[i], vectors[j]);
+          matrix[i][j] = d;
+          matrix[j][i] = d;
+        }
+      }
+      return matrix;
+    }
+
+    async function embeddingPayload(texts) {
+      const embeddingResult = await getOpenAIEmbeddings(texts);
+      if (!embeddingResult.ok) return embeddingResult;
+      const vectors = embeddingResult.vectors;
+      const matrix = buildCosineDistanceMatrix(vectors);
+      return { ok: true, vectors, matrix };
+    }
+
+    function toPointArray(coords) {
+      return coords.map((p) => ({ x: p[0], y: p[1] }));
+    }
+
+    function dot(a, b) {
+      let s = 0;
+      for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+      return s;
+    }
+
+    function l2norm(a) {
+      return Math.sqrt(dot(a, a));
+    }
+
+    function projectPCA(vectors) {
+      const n = vectors.length;
+      if (n === 1) return [{ x: 0, y: 0 }];
+      const d = vectors[0].length;
+      const mean = new Float64Array(d);
+
+      for (let i = 0; i < n; i++) {
+        const row = vectors[i];
+        for (let j = 0; j < d; j++) mean[j] += row[j];
+      }
+      for (let j = 0; j < d; j++) mean[j] /= n;
+
+      const centered = vectors.map((row) => {
+        const out = new Float64Array(d);
+        for (let j = 0; j < d; j++) out[j] = row[j] - mean[j];
+        return out;
+      });
+
+      function covMul(v) {
+        const tmp = new Float64Array(n);
+        for (let i = 0; i < n; i++) tmp[i] = dot(centered[i], v);
+        const out = new Float64Array(d);
+        for (let i = 0; i < n; i++) {
+          const scale = tmp[i] / Math.max(1, n - 1);
+          for (let j = 0; j < d; j++) out[j] += centered[i][j] * scale;
+        }
+        return out;
+      }
+
+      function powerComponent(previous = null) {
+        const random = seededRandom(state.randomSeed++);
+        let v = new Float64Array(d);
+        for (let j = 0; j < d; j++) v[j] = random() - 0.5;
+        for (let it = 0; it < 80; it++) {
+          let next = covMul(v);
+          if (previous) {
+            const proj = dot(next, previous);
+            for (let j = 0; j < d; j++) next[j] -= proj * previous[j];
+          }
+          const norm = l2norm(next);
+          if (norm < 1e-12) break;
+          for (let j = 0; j < d; j++) next[j] /= norm;
+          v = next;
+        }
+        return v;
+      }
+
+      const pc1 = powerComponent(null);
+      const pc2 = powerComponent(pc1);
+
+      const coords = centered.map((row) => [dot(row, pc1), dot(row, pc2)]);
+      const points = toPointArray(coords);
+      recenter(points);
+      return points;
+    }
+
+    function projectTSNE(vectors, matrix, iterations = 700) {
+      const n = vectors.length;
+      const perplexity = Math.max(2, Math.min(30, Math.floor((n - 1) / 2)));
+
+      if (window.TSNE) {
+        const model = new window.TSNE({
+          dim: 2,
+          perplexity,
+          earlyExaggeration: 4,
+          learningRate: 100,
+          nIter: iterations,
+          metric: "euclidean"
+        });
+        model.init({
+          data: vectors,
+          type: "dense"
+        });
+        model.run();
+        const coords = model.getOutputScaled ? model.getOutputScaled() : model.getOutput();
+        const points = toPointArray(coords);
+        recenter(points);
+        return { ok: true, points };
+      }
+
+      // fallback for old tsnejs API shape
+      if (window.tsnejs && window.tsnejs.tSNE) {
+        const tsne = new window.tsnejs.tSNE({
+          dim: 2,
+          perplexity,
+          epsilon: 10
+        });
+        const dist = matrix.map((row) => Array.from(row));
+        tsne.initDataDist(dist);
+        for (let i = 0; i < iterations; i++) tsne.step();
+        const coords = tsne.getSolution();
+        const points = toPointArray(coords);
+        recenter(points);
+        return { ok: true, points };
+      }
+
+      return { ok: false, error: "t-sne library failed to load; check internet access" };
+    }
+
+    function projectUMAP(vectors) {
+      if (!window.UMAP) {
+        return { ok: false, error: "umap library failed to load; check internet access" };
+      }
+      const n = vectors.length;
+      const umap = new window.UMAP({
+        nComponents: 2,
+        nNeighbors: Math.max(2, Math.min(15, n - 1)),
+        minDist: 0.12
+      });
+      const coords = umap.fit(vectors);
+      const points = toPointArray(coords);
+      recenter(points);
+      return { ok: true, points };
+    }
+
+    function projectMDS(matrix, iterations = 700) {
+      const n = matrix.length;
+      if (n === 1) return [{ x: 0, y: 0 }];
+
+      const random = seededRandom(state.randomSeed++);
+      const points = Array.from({ length: n }, (_, i) => {
+        const angle = (i / n) * Math.PI * 2;
+        return {
+          x: Math.cos(angle) * 0.8 + (random() - 0.5) * 0.15,
+          y: Math.sin(angle) * 0.8 + (random() - 0.5) * 0.15
+        };
+      });
+
+      const lrStart = 0.04;
+      for (let it = 0; it < iterations; it++) {
+        const grads = Array.from({ length: n }, () => ({ x: 0, y: 0 }));
+        const lr = lrStart * (1 - (it / iterations) * 0.75);
+
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const dx = points[i].x - points[j].x;
+            const dy = points[i].y - points[j].y;
+            const current = Math.sqrt(dx * dx + dy * dy) + 1e-8;
+            const target = matrix[i][j] + 1e-8;
+            const diff = current - target;
+            const scale = 2 * diff / current;
+
+            const gx = scale * dx;
+            const gy = scale * dy;
+
+            grads[i].x += gx;
+            grads[i].y += gy;
+            grads[j].x -= gx;
+            grads[j].y -= gy;
+          }
+        }
+
+        for (let i = 0; i < n; i++) {
+          points[i].x -= lr * grads[i].x;
+          points[i].y -= lr * grads[i].y;
+        }
+
+        if (it % 30 === 0 || it === iterations - 1) recenter(points);
+      }
+
+      recenter(points);
+      return points;
+    }
+
+    function projectByReduction(reduction, vectors, matrix, iterations) {
+      if (reduction === "pca") return { ok: true, points: projectPCA(vectors) };
+      if (reduction === "tsne") return projectTSNE(vectors, matrix, iterations);
+      if (reduction === "umap") return projectUMAP(vectors);
+      if (reduction === "mds") return { ok: true, points: projectMDS(matrix, iterations) };
+      return { ok: false, error: `unknown reduction: ${reduction}` };
+    }
+
+    function recenter(points) {
+      const n = points.length;
+      const cx = points.reduce((s, p) => s + p.x, 0) / n;
+      const cy = points.reduce((s, p) => s + p.y, 0) / n;
+      points.forEach((p) => {
+        p.x -= cx;
+        p.y -= cy;
+      });
+      const maxAbs = Math.max(...points.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y))), 1);
+      points.forEach((p) => {
+        p.x /= maxAbs;
+        p.y /= maxAbs;
+      });
+    }
+
+    function anomalyScores(matrix) {
+      const n = matrix.length;
+      const scores = new Array(n).fill(0);
+      for (let i = 0; i < n; i++) {
+        let sum = 0;
+        for (let j = 0; j < n; j++) {
+          if (i !== j) sum += matrix[i][j];
+        }
+        scores[i] = n > 1 ? sum / (n - 1) : 0;
+      }
+      return scores;
+    }
+
+    function colorFromScore(score, min, max) {
+      const t = max > min ? (score - min) / (max - min) : 0.5;
+      const hue = 220 - t * 220;
+      return `hsl(${hue}, 86%, 48%)`;
+    }
+
+    function fitCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const cssWidth = canvas.clientWidth;
+      const cssHeight = canvas.clientHeight;
+      canvas.width = Math.round(cssWidth * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawPlot(texts, points, scores) {
+      fitCanvas();
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = 44;
+      const usableW = w - 2 * pad;
+      const usableH = h - 2 * pad;
+
+      const xVals = points.map((p) => p.x);
+      const yVals = points.map((p) => p.y);
+      const minX = Math.min(...xVals);
+      const maxX = Math.max(...xVals);
+      const minY = Math.min(...yVals);
+      const maxY = Math.max(...yVals);
+      const viewPaddingRatio = 0.12;
+      const rawSpanX = maxX - minX;
+      const rawSpanY = maxY - minY;
+      const padX = (rawSpanX === 0 ? 1 : rawSpanX) * viewPaddingRatio;
+      const padY = (rawSpanY === 0 ? 1 : rawSpanY) * viewPaddingRatio;
+      const viewMinX = minX - padX;
+      const viewMaxX = maxX + padX;
+      const viewMinY = minY - padY;
+      const viewMaxY = maxY + padY;
+
+      function sx(x) {
+        return pad + (x - viewMinX) / (viewMaxX - viewMinX) * usableW;
+      }
+
+      function sy(y) {
+        return h - pad - (y - viewMinY) / (viewMaxY - viewMinY) * usableH;
+      }
+
+      ctx.strokeStyle = "#d8def1";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad, pad, usableW, usableH);
+
+      ctx.fillStyle = "#6b7594";
+      ctx.font = "12px Inter, sans-serif";
+      ctx.fillText("dimension 1", w / 2 - 38, h - 14);
+
+      ctx.save();
+      ctx.translate(14, h / 2 + 38);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("dimension 2", 0, 0);
+      ctx.restore();
+
+      const minScore = Math.min(...scores);
+      const maxScore = Math.max(...scores);
+
+      state.transformed = points.map((p, i) => ({
+        id: i,
+        x: sx(p.x),
+        y: sy(p.y),
+        text: texts[i],
+        score: scores[i],
+        color: colorFromScore(scores[i], minScore, maxScore)
+      }));
+
+      const duplicateGroups = new Map();
+      state.transformed.forEach((p, idx) => {
+        if (!duplicateGroups.has(p.text)) duplicateGroups.set(p.text, []);
+        duplicateGroups.get(p.text).push(idx);
+      });
+
+      duplicateGroups.forEach((idxs) => {
+        if (idxs.length <= 1) return;
+        const baseRadius = 10;
+        idxs.forEach((idx, rank) => {
+          const layer = Math.floor(rank / 8);
+          const ringPos = rank % 8;
+          const itemsInRing = Math.min(8, idxs.length - layer * 8);
+          const angle = (2 * Math.PI * ringPos) / itemsInRing;
+          const radius = baseRadius + layer * 7;
+          state.transformed[idx].x += Math.cos(angle) * radius;
+          state.transformed[idx].y += Math.sin(angle) * radius;
+        });
+      });
+
+      state.transformed.forEach((p, idx) => {
+        const r = idx === state.hovering ? 8 : 6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
+
+        ctx.fillStyle = "#1a1f36";
+        ctx.font = "11px ui-monospace, Menlo, monospace";
+        ctx.fillText(String(idx + 1), p.x + 8, p.y - 7);
+      });
+    }
+
+    function drawEmptyCanvas(message = "add at least 2 texts and click plot") {
+      fitCanvas();
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#8a93ad";
+      ctx.font = "14px Inter, sans-serif";
+      const textWidth = ctx.measureText(message).width;
+      ctx.fillText(message, (w - textWidth) / 2, h / 2);
+    }
+
+    function stress(matrix, points) {
+      let num = 0;
+      let den = 0;
+      for (let i = 0; i < points.length; i++) {
+        for (let j = i + 1; j < points.length; j++) {
+          const dx = points[i].x - points[j].x;
+          const dy = points[i].y - points[j].y;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          const target = matrix[i][j];
+          num += (d - target) * (d - target);
+          den += target * target;
+        }
+      }
+      if (den === 0) return 0;
+      return Math.sqrt(num / den);
+    }
+
+    function updateLegend(texts, scores) {
+      legendEl.innerHTML = "";
+      const minScore = Math.min(...scores);
+      const maxScore = Math.max(...scores);
+
+      const sorted = texts.map((t, i) => ({ id: i + 1, text: t, score: scores[i] }))
+        .sort((a, b) => b.score - a.score);
+
+      const title = document.createElement("div");
+      title.style.fontWeight = "600";
+      title.style.marginBottom = "6px";
+      title.textContent = "outlier ranking (higher = farther from others)";
+      legendEl.appendChild(title);
+
+      sorted.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "legend-item";
+
+        const sw = document.createElement("div");
+        sw.className = "swatch";
+        sw.style.background = colorFromScore(item.score, minScore, maxScore);
+
+        const id = document.createElement("div");
+        id.textContent = `#${item.id}`;
+        id.style.color = "#6b7594";
+
+        const preview = document.createElement("div");
+        const trimmed = item.text.length > 120 ? `${item.text.slice(0, 120)}...` : item.text;
+        preview.textContent = trimmed;
+        preview.title = `${item.text}\nscore: ${item.score.toFixed(4)}`;
+
+        row.appendChild(sw);
+        row.appendChild(id);
+        row.appendChild(preview);
+        legendEl.appendChild(row);
+      });
+    }
+
+    function syncEmbeddingInputsVisibility() {
+      embeddingKeyRowEl.style.display = "grid";
+      embeddingModelRowEl.style.display = "grid";
+    }
+
+    async function plot() {
+      const runId = ++state.runId;
+      const texts = getEntries();
+      refreshIndices();
+
+      if (texts.length < 2) {
+        statusText.textContent = "need at least 2 non-empty texts";
+        drawEmptyCanvas("need at least 2 non-empty texts");
+        legendEl.innerHTML = "";
+        return;
+      }
+
+      const reduction = reductionEl.value;
+      const iterations = Math.max(100, Math.min(2500, Number(iterEl.value) || 700));
+      statusText.textContent = "requesting embeddings...";
+      plotBtn.disabled = true;
+      plotBtn.textContent = "plotting...";
+
+      const payload = await embeddingPayload(texts);
+      if (runId !== state.runId) return;
+      if (!payload.ok) {
+        statusText.textContent = payload.error;
+        legendEl.innerHTML = "";
+        drawEmptyCanvas("plot failed");
+        plotBtn.disabled = false;
+        plotBtn.textContent = "plot";
+        return;
+      }
+
+      const matrix = payload.matrix;
+      statusText.textContent = `running ${reduction}...`;
+      const projection = projectByReduction(reduction, payload.vectors, matrix, iterations);
+      if (!projection.ok) {
+        statusText.textContent = projection.error;
+        legendEl.innerHTML = "";
+        drawEmptyCanvas("projection failed");
+        plotBtn.disabled = false;
+        plotBtn.textContent = "plot";
+        return;
+      }
+
+      const points = projection.points;
+      const scores = anomalyScores(matrix);
+
+      state.texts = texts;
+      state.points = points;
+      state.scores = scores;
+      state.reduction = reduction;
+      drawPlot(texts, points, scores);
+      updateLegend(texts, scores);
+
+      const s = stress(matrix, points);
+      statusText.textContent = `source: openai embeddings | reduction: ${reduction} | stress: ${s.toFixed(4)} | iter: ${iterations}`;
+      plotBtn.disabled = false;
+      plotBtn.textContent = "plot";
+    }
+
+    function loadSample() {
+      inputsEl.innerHTML = "";
+      const sample = [
+        "The quarterly sales report shows a steady increase in revenue across all regions.",
+        "The quarterly sales report shows a steady increase in revenue across all regions.",
+        "The quarterly sales report shows a steady increase in revenue across all regions.",
+        "The quarterly sales report shows a steady increase in revenue across all regions.",
+        "The quarterly sales report shows a steady increase in revenue across all regions.",
+        "Revenue rose consistently in every region according to the latest quarterly sales data.",
+        "The most recent sales figures indicate stable revenue growth across all markets this quarter.",
+        "This quarter’s financial summary reveals uniform revenue growth throughout all operating regions.",
+        "Penguins rely on dense feathers and layered fat to survive in Antarctic climates.",
+        "Quantum entanglement allows particles to remain correlated regardless of distance."
+      ];
+      sample.forEach((s) => createEntry(s));
+      plot();
+    }
+
+    function loadSample2() {
+      inputsEl.innerHTML = "";
+      const sample = [
+        "The quarterly sales report shows a steady increase in revenue across all regions. Compared to the previous quarter, overall revenue rose by approximately 8%, with particularly strong performance in the North American and European markets. Analysts attribute this growth to improved supply chain efficiency, expanded digital marketing campaigns, and a strategic adjustment in pricing models. Customer retention rates also improved, suggesting that the company's long-term engagement initiatives are producing measurable results. If current trends continue, leadership expects another quarter of moderate but stable growth.",
+        "The quarterly sales report shows a steady increase in revenue across all regions. Compared to the previous quarter, overall revenue rose by approximately 8%, with particularly strong performance in the North American and European markets. Analysts attribute this growth to improved supply chain efficiency, expanded digital marketing campaigns, and a strategic adjustment in pricing models. Customer retention rates also improved, suggesting that the company's long-term engagement initiatives are producing measurable results. If current trends continue, leadership expects another quarter of moderate but stable growth.",
+        "The quarterly sales report shows a steady increase in revenue across all regions. Compared to the previous quarter, overall revenue rose by approximately 8%, with particularly strong performance in the North American and European markets. Analysts attribute this growth to improved supply chain efficiency, expanded digital marketing campaigns, and a strategic adjustment in pricing models. Customer retention rates also improved, suggesting that the company's long-term engagement initiatives are producing measurable results. If current trends continue, leadership expects another quarter of moderate but stable growth.",
+        "The quarterly sales report shows a steady increase in revenue across all regions. Compared to the previous quarter, overall revenue rose by approximately 8%, with particularly strong performance in the North American and European markets. Analysts attribute this growth to improved supply chain efficiency, expanded digital marketing campaigns, and a strategic adjustment in pricing models. Customer retention rates also improved, suggesting that the company's long-term engagement initiatives are producing measurable results. If current trends continue, leadership expects another quarter of moderate but stable growth.",
+        "The quarterly sales report shows a steady increase in revenue across all regions. Compared to the previous quarter, overall revenue rose by approximately 8%, with particularly strong performance in the North American and European markets. Analysts attribute this growth to improved supply chain efficiency, expanded digital marketing campaigns, and a strategic adjustment in pricing models. Customer retention rates also improved, suggesting that the company's long-term engagement initiatives are producing measurable results. If current trends continue, leadership expects another quarter of moderate but stable growth.",
+        "According to the latest quarterly performance summary, the company experienced consistent revenue growth in every major geographic region. Total income increased by roughly 7-9% compared to the prior reporting period, with North America and Europe contributing the largest share of gains. Financial analysts suggest that operational streamlining, targeted online advertising strategies, and refined pricing adjustments were central drivers of this upward trend. Improved client retention and repeat purchasing behavior further reinforced the company's financial stability. Executives anticipate continued incremental expansion if these operational improvements remain effective.",
+        "The most recent financial briefing indicates that revenue climbed steadily across all markets during the quarter. Sales performance improved in each region, supported by more efficient logistics management and data-driven marketing investments. Pricing optimization efforts appear to have strengthened profit margins without reducing demand. In addition, customer loyalty metrics showed measurable improvement, reflecting stronger brand engagement. Leadership forecasts sustained, moderate growth provided that macroeconomic conditions remain stable.",
+        "This quarter's earnings report highlights uniform revenue expansion throughout the organization's global operations. Compared to the previous cycle, sales rose at a consistent pace, with particularly notable gains in Western markets. Strategic initiatives - including digital outreach, cost control in distribution, and revised pricing frameworks - contributed substantially to the positive outcome. Customer satisfaction indicators also trended upward, reinforcing confidence in the firm's long-term strategy. Management expects similar performance levels in the upcoming quarter barring unexpected market disruptions.",
+        "Emperor penguins survive in one of the harshest climates on Earth by relying on dense feather insulation and a thick layer of subcutaneous fat. During the Antarctic winter, temperatures can drop below -40 C, and wind speeds frequently exceed 100 kilometers per hour. To conserve heat, penguins huddle together in tightly packed groups, rotating positions so that each individual periodically benefits from the warmth of the center. Their physiological adaptations, including reduced peripheral blood flow, allow them to endure extended exposure to extreme cold. These survival strategies have evolved over millions of years to support breeding and chick-rearing in unforgiving polar conditions.",
+        "Quantum entanglement is a fundamental phenomenon in modern physics in which two or more particles become correlated in such a way that the state of one instantly influences the state of another, regardless of the distance separating them. This counterintuitive behavior challenged classical assumptions about locality and causality when it was first described in the early twentieth century. Experimental confirmations using photons and electrons have repeatedly demonstrated that entangled particles exhibit statistically linked measurement outcomes. Today, entanglement plays a central role in quantum computing, cryptography, and teleportation protocols. Researchers continue to investigate its theoretical implications for our understanding of space, time, and information."
+      ];
+      sample.forEach((s) => createEntry(s));
+      plot();
+    }
+
+    function formatTextMetaOnly(item) {
+      return JSON.stringify({
+        text: item.text,
+        meta: item.meta
+      }, null, 2);
+    }
+
+    function loadSample3() {
+      inputsEl.innerHTML = "";
+      const sampleItems = [
+        {
+          text: "The quarterly sales report shows a steady increase in revenue across all regions. Compared to the previous quarter, overall revenue rose by approximately 8%, with particularly strong performance in the North American and European markets. Analysts attribute this growth to improved supply chain efficiency, expanded digital marketing campaigns, and a strategic adjustment in pricing models. Customer retention rates also improved, suggesting that the company's long-term engagement initiatives are producing measurable results. If current trends continue, leadership expects another quarter of moderate but stable growth.",
+          meta: {
+            domain: "business_analytics",
+            timeframe: "Q4",
+            region_scope: ["North America", "Europe", "APAC", "LATAM"],
+            numeric_tags: {
+              revenue_growth_pct: 8,
+              retention_delta_pp: 2
+            }
+          }
+        },
+        {
+          text: "The quarterly sales report shows a steady increase in revenue across all regions. Compared to the previous quarter, overall revenue rose by approximately 8%, with particularly strong performance in the North American and European markets. Analysts attribute this growth to improved supply chain efficiency, expanded digital marketing campaigns, and a strategic adjustment in pricing models. Customer retention rates also improved, suggesting that the company's long-term engagement initiatives are producing measurable results. If current trends continue, leadership expects another quarter of moderate but stable growth.",
+          meta: {
+            domain: "business_analytics",
+            timeframe: "Q4",
+            region_scope: ["North America", "Europe", "APAC", "LATAM"],
+            numeric_tags: {
+              revenue_growth_pct: 8,
+              retention_delta_pp: 2
+            }
+          }
+        },
+        {
+          text: "The quarterly sales report shows a steady increase in revenue across all regions. Compared to the previous quarter, overall revenue rose by approximately 8%, with particularly strong performance in the North American and European markets. Analysts attribute this growth to improved supply chain efficiency, expanded digital marketing campaigns, and a strategic adjustment in pricing models. Customer retention rates also improved, suggesting that the company's long-term engagement initiatives are producing measurable results. If current trends continue, leadership expects another quarter of moderate but stable growth.",
+          meta: {
+            domain: "business_analytics",
+            timeframe: "Q4",
+            region_scope: ["North America", "Europe", "APAC", "LATAM"],
+            numeric_tags: {
+              revenue_growth_pct: 8,
+              retention_delta_pp: 2
+            }
+          }
+        },
+        {
+          text: "The quarterly sales report shows a steady increase in revenue across all regions. Compared to the previous quarter, overall revenue rose by approximately 8%, with particularly strong performance in the North American and European markets. Analysts attribute this growth to improved supply chain efficiency, expanded digital marketing campaigns, and a strategic adjustment in pricing models. Customer retention rates also improved, suggesting that the company's long-term engagement initiatives are producing measurable results. If current trends continue, leadership expects another quarter of moderate but stable growth.",
+          meta: {
+            domain: "business_analytics",
+            timeframe: "Q4",
+            region_scope: ["North America", "Europe", "APAC", "LATAM"],
+            numeric_tags: {
+              revenue_growth_pct: 8,
+              retention_delta_pp: 2
+            }
+          }
+        },
+        {
+          text: "The quarterly sales report shows a steady increase in revenue across all regions. Compared to the previous quarter, overall revenue rose by approximately 8%, with particularly strong performance in the North American and European markets. Analysts attribute this growth to improved supply chain efficiency, expanded digital marketing campaigns, and a strategic adjustment in pricing models. Customer retention rates also improved, suggesting that the company's long-term engagement initiatives are producing measurable results. If current trends continue, leadership expects another quarter of moderate but stable growth.",
+          meta: {
+            domain: "business_analytics",
+            timeframe: "Q4",
+            region_scope: ["North America", "Europe", "APAC", "LATAM"],
+            numeric_tags: {
+              revenue_growth_pct: 8,
+              retention_delta_pp: 2
+            }
+          }
+        },
+        {
+          text: "According to the latest quarterly performance summary, the company experienced consistent revenue growth in every major geographic region. Total income increased by roughly 7-9% compared to the prior reporting period, with North America and Europe contributing the largest share of gains. Financial analysts suggest that operational streamlining, targeted online advertising strategies, and refined pricing adjustments were central drivers of this upward trend. Improved client retention and repeat purchasing behavior further reinforced the company's financial stability. Executives anticipate continued incremental expansion if these operational improvements remain effective.",
+          meta: {
+            domain: "business_analytics",
+            timeframe: "Q4",
+            region_scope: ["North America", "Europe", "APAC", "LATAM"],
+            numeric_tags: {
+              revenue_growth_pct_range: [7, 9],
+              retention_trend: "up"
+            }
+          }
+        },
+        {
+          text: "The most recent financial briefing indicates that revenue climbed steadily across all markets during the quarter. Sales performance improved in each region, supported by more efficient logistics management and data-driven marketing investments. Pricing optimization efforts appear to have strengthened profit margins without reducing demand. In addition, customer loyalty metrics showed measurable improvement, reflecting stronger brand engagement. Leadership forecasts sustained, moderate growth provided that macroeconomic conditions remain stable.",
+          meta: {
+            domain: "business_analytics",
+            timeframe: "Q4",
+            region_scope: ["global"],
+            numeric_tags: {
+              margin_trend: "up",
+              demand_trend: "stable"
+            }
+          }
+        },
+        {
+          text: "This quarter's earnings report highlights uniform revenue expansion throughout the organization's global operations. Compared to the previous cycle, sales rose at a consistent pace, with particularly notable gains in Western markets. Strategic initiatives - including digital outreach, cost control in distribution, and revised pricing frameworks - contributed substantially to the positive outcome. Customer satisfaction indicators also trended upward, reinforcing confidence in the firm's long-term strategy. Management expects similar performance levels in the upcoming quarter barring unexpected market disruptions.",
+          meta: {
+            domain: "business_analytics",
+            timeframe: "Q4",
+            region_scope: ["Western markets", "global"],
+            numeric_tags: {
+              satisfaction_trend: "up",
+              risk_note: "market_disruptions"
+            }
+          }
+        },
+        {
+          text: "The quarterly report notes a steady increase in revenue across regions, but highlights an unusual concentration of growth in a narrow set of returning accounts. A deeper review of transaction logs suggests that a single procurement workflow may be generating duplicate reorders, inflating both volume and retention metrics. The pattern resembles normal demand in summary tables, yet the timing and SKU repetition are atypical when compared to prior quarters. Operations recommends a reconciliation audit of order identifiers and a sampling review of fulfillment events before the numbers are used for forecasting. If the anomaly is confirmed, leadership may need to restate select performance indicators while keeping the broader regional trend analysis intact.",
+          meta: {
+            domain: "business_analytics",
+            timeframe: "Q4",
+            region_scope: ["North America", "Europe", "APAC", "LATAM"],
+            numeric_tags: {
+              revenue_growth_pct: 8,
+              retention_delta_pp: 2,
+              anomaly_score: 0.73
+            },
+            flags: ["requires_audit", "possible_duplicate_orders"]
+          }
+        },
+        {
+          text: "The quarterly sales report shows a steady increase in revenue across all regions, and the headline growth rate appears consistent with the prior cycle. However, the forecast narrative relies heavily on a marketing attribution model that was recently re-parameterized, changing how conversions are credited across channels. As a result, regional lift may partially reflect measurement changes rather than true demand expansion, even though top-line totals look comparable. Analysts recommend running a back-cast using the previous attribution settings and reporting both versions side-by-side to avoid overstating causal impacts. If the adjusted view diverges meaningfully, leadership should treat the quarter as a transition period and interpret channel-level conclusions with caution.",
+          meta: {
+            domain: "business_analytics",
+            timeframe: "Q4",
+            region_scope: ["North America", "Europe", "APAC", "LATAM"],
+            numeric_tags: {
+              revenue_growth_pct: 8,
+              model_change: "attribution_reparameterized"
+            },
+            notes: {
+              schema_deviation: "uses metadata instead of meta in source logs",
+              key_variation: "numeric_tags.model_change is string not number"
+            }
+          }
+        }
+      ];
+
+      const sample = sampleItems.map(formatTextMetaOnly);
+      sample.forEach((s) => createEntry(s));
+      plot();
+    }
+
+    function loadSample4() {
+      inputsEl.innerHTML = "";
+      const sample = [
+        "City officials are considering expanding public transportation infrastructure to address increasing traffic congestion in downtown areas. The proposal includes adding dedicated bus lanes, improving subway frequency during peak hours, and incentivizing commuters to shift away from single-occupancy vehicles. Advocates argue that these changes could reduce emissions while improving commute reliability. However, critics remain concerned about funding allocation and short-term disruption during construction.",
+        "To combat worsening congestion in the city center, policymakers have proposed a comprehensive transit improvement plan. The initiative focuses on upgrading rail capacity, implementing priority lanes for buses, and introducing pricing mechanisms to discourage private car usage during rush hour. Supporters emphasize long-term environmental and economic benefits, while opponents question whether projected ridership increases will justify the cost.",
+        "Municipal planners are evaluating strategies to reduce traffic density and improve mobility across major corridors. Suggested interventions include expanded rapid transit service, smarter traffic signal coordination, and financial incentives for commuters who adopt public transportation. Early modeling suggests that even modest shifts away from personal vehicles could meaningfully decrease travel times and urban air pollution.",
+        "As urban congestion continues to strain infrastructure, transportation authorities are exploring multi-modal solutions. Proposed measures range from enhancing commuter rail frequency to redesigning street space for buses and cyclists. Officials argue that prioritizing shared transit could create a more sustainable mobility ecosystem, though some residents worry about parking reductions and increased transit fares.",
+        "Recent internal surveys suggest that employees working remotely report higher levels of perceived productivity compared to their in-office counterparts. Flexible scheduling and reduced commuting time appear to contribute significantly to this improvement. However, managers note that collaboration on complex tasks can sometimes suffer without structured coordination systems. Organizations are therefore experimenting with hybrid models to balance autonomy and team cohesion.",
+        "A company-wide assessment found that remote work arrangements have led to measurable gains in task completion rates and employee satisfaction. Workers attribute these improvements to fewer workplace interruptions and greater control over their daily schedules. Nonetheless, leadership has observed challenges in maintaining spontaneous idea exchange and mentoring opportunities, prompting renewed investment in digital collaboration tools.",
+        "Data collected over the past year indicate that distributed teams often outperform centralized teams on individually focused assignments. Reduced commute times and flexible work environments appear to enhance sustained concentration. At the same time, supervisors express concern about long-term innovation capacity if informal interactions decline. Many firms are refining hybrid policies to mitigate these risks.",
+        "Productivity analytics from several departments reveal that remote employees consistently meet or exceed performance benchmarks. Employees cite improved work-life integration and fewer distractions as key factors. Still, executives acknowledge that onboarding new hires and sustaining organizational culture can be more difficult without regular in-person engagement, leading to more structured hybrid scheduling frameworks.",
+        "Marine biologists studying coral reef ecosystems have observed subtle shifts in species composition following minor increases in sea temperature. While overall reef structure may appear stable at first glance, long-term monitoring reveals changes in algae prevalence and fish migration patterns. Researchers emphasize that even incremental environmental stressors can produce cascading ecological effects over time.",
+        "Advances in machine learning have significantly improved the accuracy of early disease detection models. By training algorithms on large-scale medical imaging datasets, researchers can identify patterns that may be imperceptible to human clinicians. Despite promising performance metrics, experts caution that deployment in clinical settings requires rigorous validation and careful oversight to prevent unintended bias."
+      ];
+      sample.forEach((s) => createEntry(s));
+      plot();
+    }
+
+    function clearAll() {
+      [...inputsEl.querySelectorAll("textarea")].forEach((t) => {
+        t.value = "";
+      });
+      refreshIndices();
+      plot();
+    }
+
+    function nearestPoint(x, y, maxRadius = 20) {
+      let best = -1;
+      let bestDist = maxRadius;
+      state.transformed.forEach((p) => {
+        const dx = p.x - x;
+        const dy = p.y - y;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d < bestDist) {
+          bestDist = d;
+          best = p.id;
+        }
+      });
+      return best;
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+      if (state.transformed.length === 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const idx = nearestPoint(x, y);
+      if (idx !== state.hovering) {
+        state.hovering = idx;
+        drawPlot(state.texts, state.points, state.scores);
+      }
+      if (idx >= 0) {
+        const p = state.transformed[idx];
+        tooltip.style.opacity = "1";
+        tooltip.style.left = `${e.clientX}px`;
+        tooltip.style.top = `${e.clientY}px`;
+        tooltip.textContent = `#${idx + 1}\nscore: ${p.score.toFixed(4)}\n${p.text}`;
+      } else {
+        tooltip.style.opacity = "0";
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      state.hovering = -1;
+      tooltip.style.opacity = "0";
+      if (state.points.length > 0) drawPlot(state.texts, state.points, state.scores);
+    });
+
+    plotBtn.addEventListener("click", () => {
+      plot();
+    });
+    reductionEl.addEventListener("change", () => {
+      syncEmbeddingInputsVisibility();
+      plot();
+    });
+    iterEl.addEventListener("change", plot);
+    lowercaseEl.addEventListener("change", plot);
+    stripEl.addEventListener("change", plot);
+    addBtn.addEventListener("click", () => {
+      createEntry("");
+      refreshIndices();
+    });
+    clearBtn.addEventListener("click", clearAll);
+    sampleBtn.addEventListener("click", loadSample);
+    sample2Btn.addEventListener("click", loadSample2);
+    sample3Btn.addEventListener("click", loadSample3);
+    sample4Btn.addEventListener("click", loadSample4);
+    embeddingModelEl.addEventListener("change", () => {
+      plot();
+    });
+    window.addEventListener("resize", () => {
+      if (state.points.length > 0) drawPlot(state.texts, state.points, state.scores);
+    });
+
+    // seed with 10 empty boxes for quick paste-in
+    for (let i = 0; i < 10; i++) createEntry("");
+    refreshIndices();
+    syncEmbeddingInputsVisibility();
+    drawEmptyCanvas();
+    statusText.textContent = "ready";
+  </script>
+</body>
+</html>

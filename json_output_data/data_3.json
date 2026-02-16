@@ -1,0 +1,57 @@
+{
+    "output": {
+      "city": "Shanghai",
+      "country": "China",
+      "currency": "CNY",
+      "itinerary": [
+        {
+          "day": 1,
+          "estimated_daily_cost_local": 1700,
+          "highlight_description": "Stroll the historic Bund’s promenade, then head inland for art and heritage around People’s Square and the museum galleries.",
+          "main_area": "The Bund and People’s Square",
+          "must_see_landmark": "The Bund (Waitan)",
+          "theme": "culture",
+          "walking_distance_km": 0
+        },
+        {
+          "day": 2,
+          "estimated_daily_cost_local": 1900,
+          "highlight_description": "Explore Lujiazui’s futuristic core, cap it with sky-high views from Shanghai Tower and sleek malls below the skyline.",
+          "main_area": "Pudong Lujiazui",
+          "must_see_landmark": "Shanghai Tower",
+          "theme": "modern",
+          "walking_distance_km": 0
+        },
+        {
+          "day": 3,
+          "estimated_daily_cost_local": 1700,
+          "highlight_description": "Taste your way through alleyway eateries in Tianzifang, then unwind amid leafy boulevards and restored shikumen blocks.",
+          "main_area": "Former French Concession (Tianzifang & Xintiandi)",
+          "must_see_landmark": "Tianzifang",
+          "theme": "food",
+          "walking_distance_km": 0
+        },
+        {
+          "day": 4,
+          "estimated_daily_cost_local": 1600,
+          "highlight_description": "Wander classical gardens and temple courtyards, then browse traditional stalls in the Old Street bazaar.",
+          "main_area": "Old Town (Yuyuan & City God Temple)",
+          "must_see_landmark": "Yu Garden (Yuyuan)",
+          "theme": "culture",
+          "walking_distance_km": 0
+        }
+      ],
+      "overall_summary": "",
+      "risk_flags": {
+        "high_walking_load": false,
+        "over_budget": false
+      },
+      "trip_meta": {
+        "budget_total_local": 8000,
+        "budget_total_usd": 0,
+        "days": 4,
+        "travel_style": "midrange",
+        "traveler_profile": "solo"
+      }
+    }
+  }

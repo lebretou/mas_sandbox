@@ -1,0 +1,57 @@
+{
+    "output": {
+      "city": "Shanghai",
+      "country": "China",
+      "currency": "CNY",
+      "itinerary": [
+        {
+          "day": 1,
+          "estimated_daily_cost_local": 1500,
+          "highlight_description": "Begin with a relaxed promenade along the Bund’s riverfront for skyline panoramas, weave into Old Town’s lanes to see Yu Garden and the City God Temple, then cap the evening under the neon of Nanjing Road.",
+          "main_area": "The Bund & Old Town (Huangpu)",
+          "must_see_landmark": "The Bund (Waitan)",
+          "theme": "culture",
+          "walking_distance_km": 7.6
+        },
+        {
+          "day": 2,
+          "estimated_daily_cost_local": 1500,
+          "highlight_description": "Stroll plane‑tree boulevards, cafe‑hop around Anfu and Wukang Roads, browse craft stalls in Tianzifang’s alleys, and sample classic soup dumplings before a low‑key cocktail bar finish.",
+          "main_area": "Former French Concession (Xuhui/Jing'an)",
+          "must_see_landmark": "Tianzifang",
+          "theme": "food",
+          "walking_distance_km": 7.1
+        },
+        {
+          "day": 3,
+          "estimated_daily_cost_local": 1700,
+          "highlight_description": "Cross the river to Pudong, ride up Shanghai Tower for sweeping views, follow the elevated Lujiazui Skywalk between megastructures, and unwind on the riverside greenway facing the Bund.",
+          "main_area": "Pudong – Lujiazui Financial District",
+          "must_see_landmark": "Shanghai Tower",
+          "theme": "modern",
+          "walking_distance_km": 6.3
+        },
+        {
+          "day": 4,
+          "estimated_daily_cost_local": 1450,
+          "highlight_description": "Pay respects at Jing’an Temple, explore contemporary galleries in the M50 art zone along Suzhou Creek, window‑shop on West Nanjing Road, and end with a craft beer by the water.",
+          "main_area": "Jing'an & Suzhou Creek (M50)",
+          "must_see_landmark": "Jing'an Temple",
+          "theme": "culture",
+          "walking_distance_km": 7.4
+        }
+      ],
+      "overall_summary": "A four‑day, midrange solo circuit blends heritage, flavors, and cutting‑edge cityscapes across The Bund, the Former French Concession, Pudong’s towers, and Jing’an—keeping walking moderate and the estimated spend under the 8,000 CNY cap.",
+      "risk_flags": {
+        "high_walking_load": false,
+        "over_budget": false
+      },
+      "trip_meta": {
+        "budget_total_local": 8000,
+        "budget_total_usd": 1111.11,
+        "days": 4,
+        "travel_style": "midrange",
+        "traveler_profile": "solo"
+      }
+    }
+  }

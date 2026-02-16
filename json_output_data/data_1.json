@@ -1,0 +1,57 @@
+{
+    "output": {
+      "city": "Shanghai",
+      "country": "China",
+      "currency": "CNY",
+      "itinerary": [
+        {
+          "day": 1,
+          "estimated_daily_cost_local": 1700,
+          "highlight_description": "Stroll the historic Bund promenade, pop into the Urban Planning Exhibition Center, and wander Nanjing Road’s neon-lined pedestrian street with classic Shanghainese bites nearby.",
+          "main_area": "The Bund and Nanjing East Road",
+          "must_see_landmark": "The Bund",
+          "theme": "culture",
+          "walking_distance_km": 0
+        },
+        {
+          "day": 2,
+          "estimated_daily_cost_local": 1600,
+          "highlight_description": "Explore Yu Garden’s classical pavilions, the City God Temple precinct, and Shanghai Old Street, pausing for soup dumplings and tea in timeworn lanes.",
+          "main_area": "Old City and Yu Garden",
+          "must_see_landmark": "Yu Garden",
+          "theme": "food",
+          "walking_distance_km": 0
+        },
+        {
+          "day": 3,
+          "estimated_daily_cost_local": 1800,
+          "highlight_description": "Take in sky-high views around Lujiazui—Shanghai Tower, Jin Mao, and the Pearl—then break for shopping and riverside nightscapes along Binjiang Avenue.",
+          "main_area": "Pudong Lujiazui",
+          "must_see_landmark": "Shanghai Tower",
+          "theme": "modern",
+          "walking_distance_km": 0
+        },
+        {
+          "day": 4,
+          "estimated_daily_cost_local": 1600,
+          "highlight_description": "Meander through alleyway studios in Tianzifang, tree-lined boulevards and villas around Sinan and Fuxing Park, finishing amid shikumen courtyards at Xintiandi.",
+          "main_area": "Former French Concession (Tianzifang & Xintiandi)",
+          "must_see_landmark": "Tianzifang",
+          "theme": "culture",
+          "walking_distance_km": 0
+        }
+      ],
+      "overall_summary": "",
+      "risk_flags": {
+        "high_walking_load": false,
+        "over_budget": false
+      },
+      "trip_meta": {
+        "budget_total_local": 8000,
+        "budget_total_usd": 0,
+        "days": 4,
+        "travel_style": "midrange",
+        "traveler_profile": "solo"
+      }
+    }
+  }

@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Output Explorer</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f5f6f8;
+    color: #1a1e2e;
+    overflow: hidden;
+    height: 100vh;
+  }
+
+  /* --- top bar --- */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    background: #fff;
+    border-bottom: 1px solid #e0e3ea;
+    height: 44px;
+    z-index: 10;
+    position: relative;
+  }
+  .top-bar .left { display: flex; align-items: center; gap: 16px; }
+  .top-bar h1 { font-size: 13px; font-weight: 600; color: #3a3f54; letter-spacing: 0.3px; }
+  .top-bar .file-count {
+    font-size: 11px; color: #8890a8;
+    font-family: 'JetBrains Mono', monospace;
+    background: #f0f1f5; padding: 2px 8px; border-radius: 4px;
+  }
+  .top-bar .controls { display: flex; gap: 6px; align-items: center; }
+  .btn {
+    background: #f0f1f5; border: 1px solid #dcdfe8; color: #5a6080;
+    padding: 4px 12px; border-radius: 5px; font-size: 11px;
+    font-family: 'Inter', sans-serif; cursor: pointer;
+    transition: all 0.12s; white-space: nowrap;
+  }
+  .btn:hover { background: #e8eaf0; color: #3a3f54; border-color: #c0c4d0; }
+  .btn.active { background: #dce0f0; color: #3040a0; border-color: #b0b8e0; }
+
+  /* --- layout --- */
+  .main-layout { display: flex; height: calc(100vh - 44px); }
+
+  /* --- graph --- */
+  .graph-container {
+    flex: 1; position: relative; overflow: hidden;
+    background: #f5f6f8;
+  }
+  .graph-container svg { width: 100%; height: 100%; }
+
+  /* grid dots */
+  .grid-dot { fill: #dcdfe8; }
+
+  /* --- links --- */
+  .tree-link { fill: none; stroke: #d0d4e0; stroke-width: 1.5; }
+
+  /* --- node card --- */
+  .node-card { cursor: pointer; }
+  .node-card-bg {
+    fill: #fff; stroke: #d8dce8; stroke-width: 1; rx: 8; ry: 8;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.06));
+    transition: stroke 0.12s, fill 0.12s;
+  }
+  .node-card:hover .node-card-bg { stroke: #a0a8d0; fill: #fafaff; }
+  .node-card.selected .node-card-bg { stroke: #6070c0; fill: #f6f7ff; stroke-width: 1.5; }
+
+  .node-header-bg { rx: 8; ry: 8; }
+  .node-key-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 500; fill: #2a3050;
+  }
+  .node-type-pill { rx: 3; ry: 3; }
+  .node-type-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; font-weight: 500;
+  }
+  .node-child-count {
+    font-family: 'Inter', sans-serif; font-size: 10px; fill: #a0a8c0;
+  }
+
+  .anomaly-dot { fill: #d04848; filter: drop-shadow(0 0 3px #d0484840); }
+
+  .collapse-toggle { cursor: pointer; }
+  .collapse-toggle rect {
+    fill: #f0f1f5; stroke: #d8dce8; rx: 4; ry: 4; transition: fill 0.12s;
+  }
+  .collapse-toggle:hover rect { fill: #e0e2f0; stroke: #a0a8d0; }
+  .collapse-toggle text {
+    fill: #6070a0; font-size: 11px; font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* --- detail panel --- */
+  .detail-panel {
+    width: 400px; background: #fff; border-left: 1px solid #e0e3ea;
+    overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column;
+  }
+  .detail-panel.collapsed { width: 0; min-width: 0; border: none; }
+
+  .detail-header {
+    padding: 16px 20px 12px; border-bottom: 1px solid #e8eaf0; flex-shrink: 0;
+  }
+  .detail-header h2 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px; font-weight: 600; color: #2a3050;
+  }
+  .detail-path {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: #9098b0; margin-top: 4px; word-break: break-all;
+  }
+
+  .detail-body { flex: 1; overflow-y: auto; padding: 0 20px 20px; }
+  .detail-empty {
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; color: #b0b8d0; font-size: 13px;
+  }
+
+  .section-label {
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.8px; color: #9098b0; margin: 18px 0 8px;
+  }
+
+  /* anomaly box */
+  .anomaly-box {
+    background: #fef5f5; border: 1px solid #f0d0d0; border-radius: 6px;
+    padding: 10px 12px; margin: 10px 0;
+  }
+  .anomaly-box-title { font-size: 11px; font-weight: 600; color: #c04040; margin-bottom: 6px; }
+  .anomaly-box ul { list-style: none; }
+  .anomaly-box li { font-size: 11px; color: #a05050; padding: 2px 0; }
+
+  /* stat cards */
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+  .stat-card {
+    background: #f5f6fa; border: 1px solid #e8eaf0; border-radius: 6px;
+    padding: 8px; text-align: center;
+  }
+  .stat-card .label {
+    font-size: 9px; color: #9098b0; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .stat-card .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; font-weight: 600; color: #2a3050; margin-top: 2px;
+  }
+
+  /* chart container */
+  .chart-area { margin: 8px 0; }
+  .chart-area svg { display: block; }
+
+  /* file group in value list */
+  .file-group { margin-bottom: 6px; }
+  .file-group-header {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: background 0.1s;
+  }
+  .file-group-header:hover { background: #f0f1f5; }
+  .file-group-header .file-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .file-group-header .file-name {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #3a3f54;
+  }
+  .file-group-header .file-count-badge {
+    font-size: 10px; color: #9098b0; font-weight: 400;
+  }
+
+  /* value list */
+  .val-list { list-style: none; }
+  .val-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 4px 8px 4px 24px; border-radius: 4px;
+    font-size: 11px; margin-bottom: 1px;
+  }
+  .val-item:hover { background: #f5f6fa; }
+  .val-item.flagged { background: #fef5f5; border-left: 2px solid #e0a0a060; }
+  .val-file {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: #9098b0; flex-shrink: 0; min-width: 40px;
+  }
+  .val-text { color: #3a3f54; word-break: break-word; line-height: 1.4; }
+  .val-text.error { color: #c04040; }
+  .val-text.empty { color: #b89040; font-style: italic; }
+  .val-text.zero { color: #b89040; }
+
+  /* children list in detail */
+  .child-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 8px; border-radius: 4px; cursor: pointer;
+    font-size: 12px; margin-bottom: 1px;
+  }
+  .child-item:hover { background: #f5f6fa; }
+  .child-item .key { font-family: 'JetBrains Mono', monospace; color: #3a3f54; }
+  .child-item .type-tag {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    padding: 1px 6px; border-radius: 3px;
+  }
+
+  /* legend */
+  .legend-bar {
+    position: absolute; bottom: 12px; left: 12px;
+    display: flex; gap: 12px;
+    background: #ffffffee; border: 1px solid #e0e3ea;
+    border-radius: 6px; padding: 6px 12px; font-size: 10px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 4px; color: #8890a8; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+  /* breadcrumb */
+  .breadcrumb-bar {
+    position: absolute; top: 10px; left: 12px;
+    display: flex; align-items: center; gap: 2px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; z-index: 5;
+  }
+  .bc-seg {
+    color: #8890a8; padding: 2px 5px; border-radius: 3px;
+    cursor: pointer; transition: background 0.1s, color 0.1s;
+  }
+  .bc-seg:hover { background: #e8eaf0; color: #3a3f54; }
+  .bc-sep { color: #c0c4d0; cursor: default; padding: 0 1px; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #d0d4e0; border-radius: 3px; }
+
+  /* zoom indicator */
+  .zoom-level {
+    position: absolute; bottom: 12px; right: 12px;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: #9098b0; background: #ffffffee; border: 1px solid #e0e3ea;
+    border-radius: 4px; padding: 2px 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="left">
+    <h1>JSON Output Explorer</h1>
+    <span class="file-count" id="fileCount"></span>
+  </div>
+  <div class="controls">
+    <button class="btn" id="btnReset">Reset View</button>
+    <button class="btn active" id="btnPanel">Panel</button>
+    <button class="btn" id="btnExpand">Expand All</button>
+    <button class="btn" id="btnCollapse">Collapse</button>
+  </div>
+</div>
+
+<div class="main-layout">
+  <div class="graph-container" id="graphContainer">
+    <div class="breadcrumb-bar" id="breadcrumb"></div>
+    <svg id="svg"></svg>
+    <div class="legend-bar" id="legend"></div>
+    <div class="zoom-level" id="zoomLevel">100%</div>
+  </div>
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-empty" id="detailEmpty">select a node to inspect</div>
+    <div class="detail-header" id="detailHeader" style="display:none">
+      <h2 id="detailTitle"></h2>
+      <div class="detail-path" id="detailPath"></div>
+    </div>
+    <div class="detail-body" id="detailBody" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  config
+// ═══════════════════════════════════════════════
+const DATA_DIR = 'json_output_data/';
+const CARD_W = 200;
+const CARD_HEADER_H = 28;
+const CARD_CHART_H = 44;
+const CARD_PAD = 8;
+
+const TYPE_COLORS = {
+  number:  '#3070cc',
+  string:  '#2a8a2a',
+  boolean: '#b07020',
+  object:  '#6050a0',
+  array:   '#b04070',
+  error:   '#c03030',
+  mixed:   '#707080',
+  null:    '#a0a0b0',
+};
+
+// 10 distinct colors for files — categorical palette
+const FILE_COLORS = [
+  '#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f',
+  '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac',
+];
+
+let allData = [];
+let schema = null;
+let selectedId = null;
+let zoomRef = null;
+
+// ═══════════════════════════════════════════════
+//  load data
+// ═══════════════════════════════════════════════
+async function init() {
+  const files = Array.from({length: 10}, (_, i) => `data_${i + 1}.json`);
+  allData = await Promise.all(files.map(async f => {
+    const r = await fetch(DATA_DIR + f);
+    return { filename: f, data: await r.json() };
+  }));
+  document.getElementById('fileCount').textContent = `${allData.length} files`;
+  schema = buildSchema();
+  draw();
+  buildLegend();
+}
+
+// ═══════════════════════════════════════════════
+//  build unified schema — now tracks file origin
+// ═══════════════════════════════════════════════
+function buildSchema() {
+  // each value gets tagged with its source file index
+  function taggedVal(value, fileIdx) {
+    return { value, fileIdx };
+  }
+
+  function merge(path, taggedValues) {
+    const id = path.join('.') || '_root';
+    const key = path.length ? path[path.length - 1] : 'root';
+
+    const rawValues = taggedValues.map(tv => tv.value);
+    const types = rawValues.map(classifyType);
+    const realTypes = [...new Set(types.filter(t => t !== 'null' && t !== 'undefined'))];
+    const primaryType = realTypes.length === 1 ? realTypes[0] : (realTypes.length === 0 ? 'null' : 'mixed');
+
+    const node = {
+      id, key, path: [...path],
+      type: primaryType, types: realTypes,
+      taggedValues: taggedValues, // [{value, fileIdx}]
+      children: [], collapsed: false,
+    };
+
+    if (primaryType === 'object' || realTypes.includes('object')) {
+      const keys = new Set();
+      rawValues.forEach(v => { if (isObj(v)) Object.keys(v).forEach(k => keys.add(k)); });
+      keys.forEach(k => {
+        const childTV = taggedValues.map(tv =>
+          taggedVal(isObj(tv.value) ? tv.value[k] : undefined, tv.fileIdx)
+        );
+        node.children.push(merge([...path, k], childTV));
+      });
+    } else if (primaryType === 'array' || realTypes.includes('array')) {
+      const maxLen = Math.max(...rawValues.map(v => Array.isArray(v) ? v.length : 0));
+      // flatten arrays but keep file origin
+      const itemTV = [];
+      taggedValues.forEach(tv => {
+        if (Array.isArray(tv.value)) {
+          tv.value.forEach(item => itemTV.push(taggedVal(item, tv.fileIdx)));
+        }
+      });
+      if (itemTV.length && isObj(itemTV[0].value)) {
+        const keys = new Set();
+        itemTV.forEach(tv => { if (isObj(tv.value)) Object.keys(tv.value).forEach(k => keys.add(k)); });
+        const itemNode = {
+          id: [...path, '[item]'].join('.'),
+          key: `[item] ×${maxLen}`,
+          path: [...path, '[item]'],
+          type: 'object', types: ['object'],
+          taggedValues: itemTV,
+          children: [], collapsed: false,
+          isArrayItem: true,
+        };
+        keys.forEach(k => {
+          const childTV = itemTV.map(tv =>
+            taggedVal(isObj(tv.value) ? tv.value[k] : undefined, tv.fileIdx)
+          );
+          itemNode.children.push(merge([...path, '[item]', k], childTV));
+        });
+        node.children.push(itemNode);
+      }
+      node.arrayLen = maxLen;
+    }
+    return node;
+  }
+
+  const rootTV = allData.map((d, i) => taggedVal(d.data, i));
+  return merge([], rootTV);
+}
+
+function classifyType(v) {
+  if (v === null || v === undefined) return 'null';
+  if (v && typeof v === 'object' && v.error) return 'error';
+  if (Array.isArray(v)) return 'array';
+  return typeof v;
+}
+function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+
+// helper: get raw values array from node
+function rawValues(node) { return node.taggedValues.map(tv => tv.value); }
+
+// helper: group tagged values by file index
+function groupByFile(taggedValues) {
+  const groups = {};
+  taggedValues.forEach(tv => {
+    if (!groups[tv.fileIdx]) groups[tv.fileIdx] = [];
+    groups[tv.fileIdx].push(tv);
+  });
+  return groups;
+}
+
+// ═══════════════════════════════════════════════
+//  anomaly detection
+// ═══════════════════════════════════════════════
+function detectAnomalies(node) {
+  const res = [];
+  const vals = rawValues(node);
+  const types = vals.map(classifyType);
+  const real = [...new Set(types.filter(t => t !== 'null' && t !== 'undefined'))];
+
+  if (real.length > 1) {
+    res.push({ kind: 'type_mismatch', msg: `mixed types: ${real.join(', ')}` });
+  }
+
+  node.taggedValues.forEach(tv => {
+    if (tv.value && typeof tv.value === 'object' && tv.value.error) {
+      res.push({ kind: 'error', msg: `data_${tv.fileIdx + 1}: ${tv.value.error}`, fileIdx: tv.fileIdx });
+    }
+  });
+
+  if (node.type === 'string') {
+    const empties = vals.filter(v => v === '').length;
+    const nonEmpties = vals.filter(v => typeof v === 'string' && v.length > 0).length;
+    if (empties > 0 && nonEmpties > 0) {
+      res.push({ kind: 'empty', msg: `${empties}/${vals.length} values are empty strings` });
+    }
+  }
+
+  if (node.type === 'number') {
+    const nums = vals.filter(v => typeof v === 'number');
+    const mean = d3.mean(nums) || 0;
+    const std = d3.deviation(nums) || 0;
+    const zeros = vals.filter(v => v === 0).length;
+    const nonZeros = vals.filter(v => typeof v === 'number' && v !== 0).length;
+
+    if (zeros > 0 && nonZeros > 0) {
+      res.push({ kind: 'zero', msg: `${zeros}/${vals.length} values are 0 (possibly missing)` });
+    }
+    if (std > 0) {
+      // report per-file outliers (aggregate)
+      const groups = groupByFile(node.taggedValues);
+      Object.entries(groups).forEach(([fi, tvs]) => {
+        const fileMean = d3.mean(tvs, tv => typeof tv.value === 'number' ? tv.value : null);
+        if (fileMean !== undefined && Math.abs(fileMean - mean) > 1.5 * std) {
+          res.push({ kind: 'outlier', msg: `data_${+fi + 1}: avg ${fileMean.toFixed(0)} vs overall avg ${mean.toFixed(0)}`, fileIdx: +fi });
+        }
+      });
+    }
+  }
+
+  return res;
+}
+
+// ═══════════════════════════════════════════════
+//  graph rendering
+// ═══════════════════════════════════════════════
+function draw() {
+  const container = document.getElementById('graphContainer');
+  const svg = d3.select('#svg');
+  svg.selectAll('*').remove();
+  const W = container.clientWidth;
+  const H = container.clientHeight;
+
+  function cardH(d) {
+    const leaf = !d.children || d.children.length === 0;
+    const hasChart = leaf && ['number', 'string', 'boolean', 'mixed'].includes(d.type);
+    return CARD_HEADER_H + (hasChart ? CARD_CHART_H + 4 : 16);
+  }
+
+  const root = d3.hierarchy(schema, d => d.collapsed ? [] : d.children);
+  const tree = d3.tree().nodeSize([0, 260]).separation(() => 1);
+  tree(root);
+
+  const depthBuckets = {};
+  root.each(d => {
+    if (!depthBuckets[d.depth]) depthBuckets[d.depth] = [];
+    depthBuckets[d.depth].push(d);
+  });
+  Object.values(depthBuckets).forEach(nodes => {
+    nodes.sort((a, b) => a.x - b.x);
+    let yPos = 0;
+    nodes.forEach(d => { const h = cardH(d.data); d.x = yPos + h / 2; yPos += h + 18; });
+    const totalH = yPos - 18;
+    nodes.forEach(d => d.x -= totalH / 2);
+  });
+  root.each(d => { const t = d.x; d.x = d.y; d.y = t; });
+
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  root.each(d => {
+    const h = cardH(d.data);
+    x0 = Math.min(x0, d.x - CARD_W / 2 - 20);
+    x1 = Math.max(x1, d.x + CARD_W / 2 + 20);
+    y0 = Math.min(y0, d.y - h / 2 - 20);
+    y1 = Math.max(y1, d.y + h / 2 + 20);
+  });
+
+  const g = svg.append('g');
+  const zoom = d3.zoom().scaleExtent([0.1, 4]).on('zoom', e => {
+    g.attr('transform', e.transform);
+    document.getElementById('zoomLevel').textContent = `${Math.round(e.transform.k * 100)}%`;
+  });
+  svg.call(zoom);
+  zoomRef = zoom;
+
+  const treeW = x1 - x0, treeH = y1 - y0;
+  const s = Math.min(W / treeW, H / treeH, 1) * 0.92;
+  const tx = W / 2 - (x0 + treeW / 2) * s;
+  const ty = H / 2 - (y0 + treeH / 2) * s;
+  const initTransform = d3.zoomIdentity.translate(tx, ty).scale(s);
+  svg.call(zoom.transform, initTransform);
+  document.getElementById('btnReset').onclick = () => svg.transition().duration(400).call(zoom.transform, initTransform);
+
+  // links
+  g.selectAll('.tree-link').data(root.links()).join('path')
+    .attr('class', 'tree-link')
+    .attr('d', d => {
+      const sx = d.source.x + CARD_W / 2, sy = d.source.y;
+      const txx = d.target.x - CARD_W / 2, tyy = d.target.y;
+      const mx = (sx + txx) / 2;
+      return `M${sx},${sy} C${mx},${sy} ${mx},${tyy} ${txx},${tyy}`;
+    });
+
+  // nodes
+  const cards = g.selectAll('.node-card').data(root.descendants()).join('g')
+    .attr('class', d => 'node-card' + (d.data.id === selectedId ? ' selected' : ''))
+    .attr('transform', d => `translate(${d.x - CARD_W / 2}, ${d.y - cardH(d.data) / 2})`);
+
+  cards.each(function(d) {
+    const el = d3.select(this);
+    const h = cardH(d.data);
+    const anomalies = detectAnomalies(d.data);
+
+    el.append('rect').attr('class', 'node-card-bg').attr('width', CARD_W).attr('height', h);
+
+    // header
+    el.append('rect').attr('class', 'node-header-bg')
+      .attr('width', CARD_W).attr('height', CARD_HEADER_H)
+      .attr('rx', 8).attr('ry', 8).attr('fill', '#f7f8fc');
+    el.append('rect').attr('width', CARD_W).attr('height', 8)
+      .attr('y', CARD_HEADER_H - 8).attr('fill', '#f7f8fc');
+    el.append('line').attr('x1', 0).attr('x2', CARD_W)
+      .attr('y1', CARD_HEADER_H).attr('y2', CARD_HEADER_H).attr('stroke', '#eaecf2');
+
+    // key
+    el.append('text').attr('class', 'node-key-text')
+      .attr('x', CARD_PAD + (anomalies.length > 0 ? 14 : 0)).attr('y', 18)
+      .text(() => { const k = d.data.key; const m = anomalies.length > 0 ? 22 : 24; return k.length > m ? k.slice(0, m - 1) + '…' : k; });
+
+    if (anomalies.length > 0) {
+      el.append('circle').attr('class', 'anomaly-dot').attr('cx', CARD_PAD + 4).attr('cy', 14).attr('r', 4);
+    }
+
+    // type pill
+    const tc = TYPE_COLORS[d.data.type] || TYPE_COLORS.mixed;
+    const tl = d.data.type === 'array' ? `arr[${d.data.arrayLen || '?'}]` : d.data.type;
+    const pw = tl.length * 6 + 10;
+    el.append('rect').attr('class', 'node-type-pill')
+      .attr('x', CARD_W - pw - CARD_PAD).attr('y', 7).attr('width', pw).attr('height', 14)
+      .attr('fill', tc + '18').attr('stroke', tc + '40').attr('stroke-width', 0.5);
+    el.append('text').attr('class', 'node-type-label')
+      .attr('x', CARD_W - pw / 2 - CARD_PAD).attr('y', 17)
+      .attr('text-anchor', 'middle').attr('fill', tc).text(tl);
+
+    // body
+    const leaf = !d.data.children || d.data.children.length === 0;
+    if (leaf && d.data.type === 'number') drawMiniNumbers(el, d.data, CARD_W, CARD_HEADER_H + 2, CARD_CHART_H);
+    else if (leaf && d.data.type === 'string') drawMiniStrings(el, d.data, CARD_W, CARD_HEADER_H + 2, CARD_CHART_H);
+    else if (leaf && d.data.type === 'boolean') drawMiniBool(el, d.data, CARD_W, CARD_HEADER_H + 2, CARD_CHART_H);
+    else if (leaf && d.data.type === 'mixed') drawMiniMixed(el, d.data, CARD_W, CARD_HEADER_H + 2, CARD_CHART_H);
+    else if (!leaf) {
+      el.append('text').attr('class', 'node-child-count')
+        .attr('x', CARD_W / 2).attr('y', CARD_HEADER_H + 12)
+        .attr('text-anchor', 'middle').text(`${d.data.children.length} fields`);
+    }
+
+    // collapse toggle
+    if (d.data.children && d.data.children.length > 0) {
+      const tg = el.append('g').attr('class', 'collapse-toggle')
+        .attr('transform', `translate(${CARD_W - 18}, ${h - 16})`)
+        .on('click', ev => { ev.stopPropagation(); d.data.collapsed = !d.data.collapsed; draw(); if (selectedId) updateDetail(); });
+      tg.append('rect').attr('width', 14).attr('height', 14);
+      tg.append('text').attr('x', 7).attr('y', 11).attr('text-anchor', 'middle').text(d.data.collapsed ? '+' : '−');
+    }
+  });
+
+  cards.on('click', (ev, d) => { selectedId = d.data.id; draw(); showDetail(d.data); });
+  updateBreadcrumb();
+}
+
+// ═══════════════════════════════════════════════
+//  mini-charts — now color-coded by file
+// ═══════════════════════════════════════════════
+function drawMiniNumbers(sel, node, w, yOff, h) {
+  const tvs = node.taggedValues;
+  const nums = tvs.filter(tv => typeof tv.value === 'number');
+  if (!nums.length) return;
+
+  const g = sel.append('g').attr('transform', `translate(${CARD_PAD}, ${yOff})`);
+  const cw = w - CARD_PAD * 2, ch = h - 4;
+
+  const x = d3.scaleBand().domain(d3.range(tvs.length)).range([0, cw]).padding(0.1);
+  const maxVal = d3.max(nums, tv => tv.value) || 1;
+  const y = d3.scaleLinear().domain([0, maxVal * 1.05]).range([ch, 0]);
+  const mean = d3.mean(nums, tv => tv.value);
+
+  tvs.forEach((tv, i) => {
+    if (typeof tv.value !== 'number') {
+      g.append('rect').attr('x', x(i)).attr('y', 0)
+        .attr('width', x.bandwidth()).attr('height', ch)
+        .attr('fill', TYPE_COLORS.error + '10').attr('stroke', TYPE_COLORS.error + '30')
+        .attr('stroke-width', 0.5).attr('rx', 1);
+      return;
+    }
+    const v = tv.value;
+    const zero = v === 0 && nums.some(n => n.value !== 0);
+    g.append('rect')
+      .attr('x', x(i)).attr('y', v === 0 ? ch - 2 : y(v))
+      .attr('width', x.bandwidth()).attr('height', v === 0 ? 2 : ch - y(v))
+      .attr('fill', zero ? '#b0904030' : FILE_COLORS[tv.fileIdx % FILE_COLORS.length] + 'aa')
+      .attr('rx', 1);
+  });
+
+  g.append('line').attr('x1', 0).attr('x2', cw)
+    .attr('y1', y(mean)).attr('y2', y(mean))
+    .attr('stroke', '#a0a8c0').attr('stroke-width', 0.8).attr('stroke-dasharray', '3,2');
+}
+
+function drawMiniStrings(sel, node, w, yOff, h) {
+  const tvs = node.taggedValues;
+  const strs = tvs.filter(tv => typeof tv.value === 'string');
+  if (!strs.length) return;
+
+  const g = sel.append('g').attr('transform', `translate(${CARD_PAD}, ${yOff})`);
+  const cw = w - CARD_PAD * 2, ch = h - 4;
+
+  const unique = [...new Set(strs.map(tv => tv.value))];
+  const isCat = unique.length <= 6 && strs.every(tv => tv.value.length < 40);
+
+  if (isCat) {
+    const counts = {};
+    strs.forEach(tv => { const k = tv.value || '∅'; counts[k] = (counts[k] || 0) + 1; });
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const xS = d3.scaleBand().domain(entries.map(e => e[0])).range([0, cw]).padding(0.12);
+    const yS = d3.scaleLinear().domain([0, d3.max(entries, e => e[1]) * 1.1]).range([ch, 0]);
+    entries.forEach(([k, c]) => {
+      g.append('rect').attr('x', xS(k)).attr('y', yS(c))
+        .attr('width', xS.bandwidth()).attr('height', ch - yS(c))
+        .attr('fill', k === '∅' ? '#b0904040' : TYPE_COLORS.string + '50').attr('rx', 1);
+    });
+  } else {
+    // string length bars colored by file
+    const x = d3.scaleBand().domain(d3.range(tvs.length)).range([0, cw]).padding(0.1);
+    const lengths = tvs.map(tv => typeof tv.value === 'string' ? tv.value.length : -1);
+    const maxLen = d3.max(lengths.filter(l => l >= 0)) || 1;
+    const yS = d3.scaleLinear().domain([0, maxLen * 1.05]).range([ch, 0]);
+
+    tvs.forEach((tv, i) => {
+      if (typeof tv.value !== 'string') {
+        g.append('rect').attr('x', x(i)).attr('y', 0)
+          .attr('width', x.bandwidth()).attr('height', ch)
+          .attr('fill', TYPE_COLORS.error + '10').attr('stroke', TYPE_COLORS.error + '30')
+          .attr('stroke-width', 0.5).attr('rx', 1);
+        return;
+      }
+      const len = tv.value.length;
+      const empty = len === 0;
+      g.append('rect')
+        .attr('x', x(i)).attr('y', empty ? ch - 2 : yS(len))
+        .attr('width', x.bandwidth()).attr('height', empty ? 2 : ch - yS(len))
+        .attr('fill', empty ? '#b0904040' : FILE_COLORS[tv.fileIdx % FILE_COLORS.length] + '99')
+        .attr('rx', 1);
+    });
+  }
+}
+
+function drawMiniBool(sel, node, w, yOff, h) {
+  const g = sel.append('g').attr('transform', `translate(${CARD_PAD}, ${yOff})`);
+  const cw = w - CARD_PAD * 2, ch = h - 4;
+  const trueN = rawValues(node).filter(v => v === true).length;
+  const falseN = rawValues(node).filter(v => v === false).length;
+  const total = trueN + falseN; if (!total) return;
+  const tW = (trueN / total) * cw;
+
+  g.append('rect').attr('x', 0).attr('y', ch / 2 - 6).attr('width', tW).attr('height', 12)
+    .attr('fill', '#3070cc50').attr('rx', 6);
+  g.append('rect').attr('x', tW).attr('y', ch / 2 - 6).attr('width', cw - tW).attr('height', 12)
+    .attr('fill', '#b0702050').attr('rx', 6);
+  g.append('text').attr('x', cw / 2).attr('y', ch / 2 + 4)
+    .attr('text-anchor', 'middle').attr('font-size', '9px')
+    .attr('font-family', "'JetBrains Mono', monospace").attr('fill', '#8890a8')
+    .text(`T:${trueN}  F:${falseN}`);
+}
+
+function drawMiniMixed(sel, node, w, yOff, h) {
+  const g = sel.append('g').attr('transform', `translate(${CARD_PAD}, ${yOff})`);
+  const cw = w - CARD_PAD * 2, ch = h - 4;
+  const tvs = node.taggedValues;
+  const cellW = cw / tvs.length;
+
+  tvs.forEach((tv, i) => {
+    const t = classifyType(tv.value);
+    const c = TYPE_COLORS[t] || TYPE_COLORS.mixed;
+    g.append('rect')
+      .attr('x', i * cellW + 0.5).attr('y', 4)
+      .attr('width', cellW - 1).attr('height', ch - 8)
+      .attr('fill', c + '30').attr('stroke', c + '60').attr('stroke-width', 0.5).attr('rx', 2);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  detail panel — now grouped by file
+// ═══════════════════════════════════════════════
+function updateDetail() {
+  if (!selectedId) return;
+  const node = findNode(schema, selectedId);
+  if (node) showDetail(node);
+}
+
+function showDetail(node) {
+  document.getElementById('detailEmpty').style.display = 'none';
+  document.getElementById('detailHeader').style.display = '';
+  document.getElementById('detailBody').style.display = '';
+  document.getElementById('detailTitle').textContent = node.key;
+  document.getElementById('detailPath').textContent = node.path.join(' → ') || 'root';
+
+  const body = document.getElementById('detailBody');
+  body.innerHTML = '';
+
+  const anomalies = detectAnomalies(node);
+  const isLeaf = !node.children || node.children.length === 0;
+
+  // anomalies
+  if (anomalies.length > 0) {
+    const box = document.createElement('div');
+    box.className = 'anomaly-box';
+    box.innerHTML = `<div class="anomaly-box-title">${anomalies.length} anomal${anomalies.length > 1 ? 'ies' : 'y'} detected</div>`;
+    const ul = document.createElement('ul');
+    anomalies.forEach(a => { const li = document.createElement('li'); li.textContent = a.msg; ul.appendChild(li); });
+    box.appendChild(ul);
+    body.appendChild(box);
+  }
+
+  if (!isLeaf) {
+    const label = document.createElement('div'); label.className = 'section-label'; label.textContent = 'Children';
+    body.appendChild(label);
+    node.children.forEach(child => {
+      const div = document.createElement('div'); div.className = 'child-item';
+      const ca = detectAnomalies(child);
+      const tc = TYPE_COLORS[child.type] || TYPE_COLORS.mixed;
+      div.innerHTML = `<span class="key">${child.key}${ca.length ? ' <span style="color:#c03030;font-size:10px">●</span>' : ''}</span>
+        <span class="type-tag" style="background:${tc}12;color:${tc}">${child.type}</span>`;
+      div.addEventListener('click', () => { selectedId = child.id; draw(); showDetail(child); });
+      body.appendChild(div);
+    });
+    return;
+  }
+
+  // stats for number
+  if (node.type === 'number') {
+    const nums = rawValues(node).filter(v => typeof v === 'number');
+    if (nums.length) {
+      addSectionLabel(body, 'Statistics');
+      addStatRow(body, [
+        ['Mean', d3.mean(nums).toFixed(1)], ['Std', (d3.deviation(nums) || 0).toFixed(1)],
+        ['Min', d3.min(nums)], ['Max', d3.max(nums)],
+      ]);
+    }
+  }
+
+  if (node.type === 'string') {
+    const strs = rawValues(node).filter(v => typeof v === 'string');
+    if (strs.length) {
+      const unique = [...new Set(strs)];
+      const lengths = strs.map(s => s.length);
+      addSectionLabel(body, 'Statistics');
+      addStatRow(body, [
+        ['Unique', `${unique.length}/${strs.length}`], ['Avg Len', d3.mean(lengths).toFixed(0)],
+        ['Min Len', d3.min(lengths)], ['Max Len', d3.max(lengths)],
+      ]);
+    }
+  }
+
+  if (node.type === 'mixed') {
+    const typeCounts = {};
+    rawValues(node).forEach(v => { const t = classifyType(v); typeCounts[t] = (typeCounts[t] || 0) + 1; });
+    addSectionLabel(body, 'Type Breakdown');
+    const row = document.createElement('div'); row.className = 'stat-row';
+    Object.entries(typeCounts).sort((a, b) => b[1] - a[1]).forEach(([t, c]) => {
+      const card = document.createElement('div'); card.className = 'stat-card';
+      card.innerHTML = `<div class="label" style="color:${TYPE_COLORS[t] || TYPE_COLORS.mixed}">${t}</div><div class="val">${c}</div>`;
+      row.appendChild(card);
+    });
+    body.appendChild(row);
+  }
+
+  // distribution chart
+  addSectionLabel(body, 'Distribution');
+  const chartDiv = document.createElement('div'); chartDiv.className = 'chart-area';
+  body.appendChild(chartDiv);
+  drawDetailChart(chartDiv, node);
+
+  // values grouped by file
+  addSectionLabel(body, 'Values by file');
+  const groups = groupByFile(node.taggedValues);
+  const fileIndices = Object.keys(groups).sort((a, b) => +a - +b);
+
+  fileIndices.forEach(fi => {
+    const tvs = groups[fi];
+    const fileDiv = document.createElement('div'); fileDiv.className = 'file-group';
+
+    const header = document.createElement('div'); header.className = 'file-group-header';
+    const color = FILE_COLORS[fi % FILE_COLORS.length];
+    header.innerHTML = `<span class="file-dot" style="background:${color}"></span>
+      <span class="file-name">data_${+fi + 1}.json</span>
+      <span class="file-count-badge">${tvs.length} value${tvs.length > 1 ? 's' : ''}</span>`;
+    fileDiv.appendChild(header);
+
+    const list = document.createElement('ul'); list.className = 'val-list';
+    tvs.forEach((tv, idx) => {
+      const li = document.createElement('li'); li.className = 'val-item';
+      const v = tv.value;
+      const isErr = v && typeof v === 'object' && v.error;
+      const isEmpty = v === '' || v === 0;
+      const isAnom = isErr || (isEmpty && rawValues(node).some(x => x !== '' && x !== 0 && x !== undefined));
+      if (isAnom) li.classList.add('flagged');
+
+      let valHtml, valClass = 'val-text';
+      if (isErr) { valHtml = `ERR: ${v.error}`; valClass += ' error'; }
+      else if (v === '') { valHtml = '(empty)'; valClass += ' empty'; }
+      else if (v === 0 && node.type === 'number' && rawValues(node).some(x => typeof x === 'number' && x !== 0)) { valHtml = '0'; valClass += ' zero'; }
+      else if (typeof v === 'string' && v.length > 120) { valHtml = v.slice(0, 120) + '…'; }
+      else { valHtml = v === undefined ? '—' : String(v); }
+
+      // show item index if array items
+      const idxLabel = tvs.length > 1 ? `[${idx}]` : '';
+      li.innerHTML = `<span class="val-file">${idxLabel}</span><span class="${valClass}">${valHtml}</span>`;
+      list.appendChild(li);
+    });
+    fileDiv.appendChild(list);
+    body.appendChild(fileDiv);
+  });
+}
+
+function addSectionLabel(parent, text) {
+  const el = document.createElement('div'); el.className = 'section-label'; el.textContent = text;
+  parent.appendChild(el);
+}
+function addStatRow(parent, items) {
+  const row = document.createElement('div'); row.className = 'stat-row';
+  items.forEach(([l, v]) => {
+    const c = document.createElement('div'); c.className = 'stat-card';
+    c.innerHTML = `<div class="label">${l}</div><div class="val">${v}</div>`;
+    row.appendChild(c);
+  });
+  parent.appendChild(row);
+}
+
+// ═══════════════════════════════════════════════
+//  detail chart — file-color-coded
+// ═══════════════════════════════════════════════
+function drawDetailChart(container, node) {
+  const w = 360, h = 140;
+  const m = { t: 10, r: 10, b: 22, l: 10 };
+  const cw = w - m.l - m.r, ch = h - m.t - m.b;
+
+  const svg = d3.select(container).append('svg').attr('width', w).attr('height', h);
+  const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
+
+  if (node.type === 'number') {
+    // grouped bar chart: group by file, one bar per value
+    const groups = groupByFile(node.taggedValues);
+    const fileIndices = Object.keys(groups).sort((a, b) => +a - +b);
+    const x0 = d3.scaleBand().domain(fileIndices).range([0, cw]).padding(0.12);
+    const allNums = rawValues(node).filter(v => typeof v === 'number');
+    const y = d3.scaleLinear().domain([0, (d3.max(allNums) || 1) * 1.05]).range([ch, 0]);
+
+    fileIndices.forEach(fi => {
+      const tvs = groups[fi];
+      const x1 = d3.scaleBand().domain(d3.range(tvs.length)).range([0, x0.bandwidth()]).padding(0.08);
+      const color = FILE_COLORS[fi % FILE_COLORS.length];
+
+      tvs.forEach((tv, j) => {
+        if (typeof tv.value !== 'number') return;
+        g.append('rect')
+          .attr('x', x0(fi) + x1(j)).attr('y', y(tv.value))
+          .attr('width', x1.bandwidth()).attr('height', ch - y(tv.value))
+          .attr('fill', color + 'cc').attr('rx', 1);
+      });
+
+      // file label
+      g.append('text')
+        .attr('x', x0(fi) + x0.bandwidth() / 2).attr('y', ch + 14)
+        .attr('text-anchor', 'middle').attr('fill', '#8890a8').attr('font-size', '8px')
+        .attr('font-family', "'JetBrains Mono', monospace")
+        .text(`${+fi + 1}`);
+    });
+
+    // mean line
+    const mean = d3.mean(allNums);
+    g.append('line').attr('x1', 0).attr('x2', cw)
+      .attr('y1', y(mean)).attr('y2', y(mean))
+      .attr('stroke', '#a0a8c0').attr('stroke-width', 0.8).attr('stroke-dasharray', '3,2');
+    g.append('text').attr('x', cw).attr('y', y(mean) - 3)
+      .attr('text-anchor', 'end').attr('fill', '#8890a8').attr('font-size', '8px')
+      .text(`avg ${mean.toFixed(0)}`);
+
+  } else if (node.type === 'string') {
+    const strs = node.taggedValues.filter(tv => typeof tv.value === 'string');
+    const unique = [...new Set(strs.map(tv => tv.value))];
+
+    if (unique.length <= 12) {
+      // stacked bars by file per category
+      const cats = {};
+      strs.forEach(tv => {
+        const k = tv.value || '(empty)';
+        if (!cats[k]) cats[k] = {};
+        const fi = tv.fileIdx;
+        cats[k][fi] = (cats[k][fi] || 0) + 1;
+      });
+      const entries = Object.entries(cats).sort((a, b) => {
+        const ta = Object.values(a[1]).reduce((s, v) => s + v, 0);
+        const tb = Object.values(b[1]).reduce((s, v) => s + v, 0);
+        return tb - ta;
+      }).slice(0, 10);
+
+      const yBand = d3.scaleBand().domain(entries.map(e => e[0])).range([0, ch]).padding(0.15);
+      const maxCount = d3.max(entries, e => Object.values(e[1]).reduce((s, v) => s + v, 0));
+      const x = d3.scaleLinear().domain([0, maxCount]).range([0, cw * 0.5]);
+
+      entries.forEach(([k, fileCounts]) => {
+        let xOff = 0;
+        Object.entries(fileCounts).sort((a, b) => +a[0] - +b[0]).forEach(([fi, count]) => {
+          const barW = x(count);
+          g.append('rect')
+            .attr('x', xOff).attr('y', yBand(k))
+            .attr('width', barW).attr('height', yBand.bandwidth())
+            .attr('fill', FILE_COLORS[fi % FILE_COLORS.length] + 'cc').attr('rx', 2);
+          xOff += barW;
+        });
+        g.append('text')
+          .attr('x', xOff + 4).attr('y', yBand(k) + yBand.bandwidth() / 2 + 3)
+          .attr('fill', '#6070a0').attr('font-size', '9px')
+          .text((k.length > 25 ? k.slice(0, 24) + '…' : k));
+      });
+    } else {
+      // grouped bar chart of string lengths by file
+      const groups = groupByFile(node.taggedValues);
+      const fileIndices = Object.keys(groups).sort((a, b) => +a - +b);
+      const x0 = d3.scaleBand().domain(fileIndices).range([0, cw]).padding(0.12);
+      const allLens = strs.map(tv => tv.value.length);
+      const maxLen = d3.max(allLens) || 1;
+      const y = d3.scaleLinear().domain([0, maxLen * 1.05]).range([ch, 0]);
+
+      fileIndices.forEach(fi => {
+        const tvs = groups[fi].filter(tv => typeof tv.value === 'string');
+        const x1 = d3.scaleBand().domain(d3.range(tvs.length)).range([0, x0.bandwidth()]).padding(0.08);
+        const color = FILE_COLORS[fi % FILE_COLORS.length];
+
+        tvs.forEach((tv, j) => {
+          const len = tv.value.length;
+          g.append('rect')
+            .attr('x', x0(fi) + x1(j)).attr('y', len === 0 ? ch - 2 : y(len))
+            .attr('width', x1.bandwidth()).attr('height', len === 0 ? 2 : ch - y(len))
+            .attr('fill', len === 0 ? '#b0904040' : color + '99').attr('rx', 1);
+        });
+
+        g.append('text')
+          .attr('x', x0(fi) + x0.bandwidth() / 2).attr('y', ch + 14)
+          .attr('text-anchor', 'middle').attr('fill', '#8890a8').attr('font-size', '8px')
+          .attr('font-family', "'JetBrains Mono', monospace")
+          .text(`${+fi + 1}`);
+      });
+
+      g.append('text').attr('x', cw / 2).attr('y', ch + 22)
+        .attr('text-anchor', 'middle').attr('fill', '#a0a8c0').attr('font-size', '8px')
+        .text('file # — bar height = char length');
+    }
+
+  } else if (node.type === 'boolean') {
+    // per-file dot matrix
+    const groups = groupByFile(node.taggedValues);
+    const fileIndices = Object.keys(groups).sort((a, b) => +a - +b);
+    const x0 = d3.scaleBand().domain(fileIndices).range([0, cw]).padding(0.15);
+
+    fileIndices.forEach(fi => {
+      const tvs = groups[fi];
+      const color = FILE_COLORS[fi % FILE_COLORS.length];
+      const trueN = tvs.filter(tv => tv.value === true).length;
+      const falseN = tvs.filter(tv => tv.value === false).length;
+      const total = trueN + falseN;
+      const trueH = total > 0 ? (trueN / total) * ch : 0;
+
+      g.append('rect')
+        .attr('x', x0(fi)).attr('y', 0).attr('width', x0.bandwidth()).attr('height', trueH)
+        .attr('fill', '#3070cc60').attr('rx', 2);
+      g.append('rect')
+        .attr('x', x0(fi)).attr('y', trueH).attr('width', x0.bandwidth()).attr('height', ch - trueH)
+        .attr('fill', '#b0702040').attr('rx', 2);
+
+      g.append('text')
+        .attr('x', x0(fi) + x0.bandwidth() / 2).attr('y', ch + 14)
+        .attr('text-anchor', 'middle').attr('fill', '#8890a8').attr('font-size', '8px')
+        .attr('font-family', "'JetBrains Mono', monospace")
+        .text(`${+fi + 1}`);
+    });
+
+  } else if (node.type === 'mixed') {
+    // type strip colored by file
+    const groups = groupByFile(node.taggedValues);
+    const fileIndices = Object.keys(groups).sort((a, b) => +a - +b);
+    const x0 = d3.scaleBand().domain(fileIndices).range([0, cw]).padding(0.12);
+
+    fileIndices.forEach(fi => {
+      const tvs = groups[fi];
+      const x1 = d3.scaleBand().domain(d3.range(tvs.length)).range([0, x0.bandwidth()]).padding(0.05);
+      const color = FILE_COLORS[fi % FILE_COLORS.length];
+
+      tvs.forEach((tv, j) => {
+        const t = classifyType(tv.value);
+        const borderColor = TYPE_COLORS[t] || TYPE_COLORS.mixed;
+        g.append('rect')
+          .attr('x', x0(fi) + x1(j)).attr('y', 4)
+          .attr('width', x1.bandwidth()).attr('height', ch - 8)
+          .attr('fill', color + '40').attr('stroke', borderColor + '80')
+          .attr('stroke-width', 0.5).attr('rx', 2);
+      });
+
+      g.append('text')
+        .attr('x', x0(fi) + x0.bandwidth() / 2).attr('y', ch + 14)
+        .attr('text-anchor', 'middle').attr('fill', '#8890a8').attr('font-size', '8px')
+        .attr('font-family', "'JetBrains Mono', monospace")
+        .text(`${+fi + 1}`);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  helpers
+// ═══════════════════════════════════════════════
+function findNode(root, id) {
+  if (root.id === id) return root;
+  for (const c of (root.children || [])) { const f = findNode(c, id); if (f) return f; }
+  return null;
+}
+
+function updateBreadcrumb() {
+  const bc = document.getElementById('breadcrumb'); bc.innerHTML = '';
+  if (!selectedId) return;
+  const node = findNode(schema, selectedId); if (!node) return;
+
+  const segments = [{ label: 'root', id: '_root' }];
+  for (let i = 0; i < node.path.length; i++) {
+    segments.push({ label: node.path[i], id: node.path.slice(0, i + 1).join('.') });
+  }
+  segments.forEach((seg, i) => {
+    if (i > 0) { const sep = document.createElement('span'); sep.className = 'bc-sep'; sep.textContent = '›'; bc.appendChild(sep); }
+    const span = document.createElement('span'); span.className = 'bc-seg'; span.textContent = seg.label;
+    span.addEventListener('click', () => { selectedId = seg.id; draw(); const n = findNode(schema, seg.id); if (n) showDetail(n); });
+    bc.appendChild(span);
+  });
+}
+
+function buildLegend() {
+  const el = document.getElementById('legend'); el.innerHTML = '';
+
+  // file color legend
+  for (let i = 0; i < allData.length; i++) {
+    const div = document.createElement('div'); div.className = 'legend-item';
+    div.innerHTML = `<div class="legend-dot" style="background:${FILE_COLORS[i]}"></div>${i + 1}`;
+    el.appendChild(div);
+  }
+  // separator
+  const sep = document.createElement('div');
+  sep.style.cssText = 'width:1px;height:12px;background:#d0d4e0;margin:0 4px';
+  el.appendChild(sep);
+
+  [['Anomaly', TYPE_COLORS.error]].forEach(([label, color]) => {
+    const div = document.createElement('div'); div.className = 'legend-item';
+    div.innerHTML = `<div class="legend-dot" style="background:${color}"></div>${label}`;
+    el.appendChild(div);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  controls
+// ═══════════════════════════════════════════════
+document.getElementById('btnPanel').addEventListener('click', function() {
+  document.getElementById('detailPanel').classList.toggle('collapsed');
+  this.classList.toggle('active');
+  setTimeout(() => draw(), 220);
+});
+
+document.getElementById('btnExpand').addEventListener('click', () => {
+  (function expand(n) { n.collapsed = false; (n.children || []).forEach(expand); })(schema);
+  draw();
+});
+
+document.getElementById('btnCollapse').addEventListener('click', () => {
+  (function collapse(n) {
+    if (n.children && n.children.length > 0 && n.id !== '_root') n.collapsed = true;
+    (n.children || []).forEach(collapse);
+  })(schema);
+  schema.collapsed = false;
+  (schema.children || []).forEach(c => { c.collapsed = false; });
+  draw();
+});
+
+window.addEventListener('resize', () => draw());
+init();
+</script>
+</body>
+</html>

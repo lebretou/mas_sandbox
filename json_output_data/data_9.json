@@ -1,0 +1,57 @@
+{
+    "output": {
+      "city": "Shanghai",
+      "country": "China",
+      "currency": "CNY",
+      "itinerary": [
+        {
+          "day": 1,
+          "estimated_daily_cost_local": 1600,
+          "highlight_description": "Stroll the historic riverside promenade, pop into the Shanghai Museum, and finish under the neon glow of Nanjing Road while watching the skyline ignite at dusk.",
+          "main_area": "The Bund, Nanjing Road, and People’s Square (Huangpu)",
+          "must_see_landmark": "The Bund (Waitan)",
+          "theme": "culture",
+          "walking_distance_km": 0
+        },
+        {
+          "day": 2,
+          "estimated_daily_cost_local": 1800,
+          "highlight_description": "Ascend a sky deck for sweeping panoramas, wander the sleek malls and skybridges, then unwind along the Huangpu riverside promenade facing the skyline.",
+          "main_area": "Lujiazui Financial District (Pudong)",
+          "must_see_landmark": "Shanghai Tower",
+          "theme": "modern",
+          "walking_distance_km": 0
+        },
+        {
+          "day": 3,
+          "estimated_daily_cost_local": 1700,
+          "highlight_description": "Taste your way through cozy cafes and street snacks amid plane-tree-lined streets, peek into lilong lanes, and linger in artsy Tianzifang before a stylish bite in Xintiandi.",
+          "main_area": "Former French Concession: Fuxing Park, Sinan Mansions, Tianzifang, and Xintiandi",
+          "must_see_landmark": "Tianzifang",
+          "theme": "food",
+          "walking_distance_km": 0
+        },
+        {
+          "day": 4,
+          "estimated_daily_cost_local": 1500,
+          "highlight_description": "Explore classical gardens and teahouses in the Old Town, browse the bazaar, then hop to Jing’an for temple serenity and a relaxed park stroll.",
+          "main_area": "Old Town (Yuyuan Garden & City God Temple) and Jing’an",
+          "must_see_landmark": "Yuyuan Garden",
+          "theme": "culture",
+          "walking_distance_km": 0
+        }
+      ],
+      "overall_summary": "",
+      "risk_flags": {
+        "high_walking_load": false,
+        "over_budget": false
+      },
+      "trip_meta": {
+        "budget_total_local": 8000,
+        "budget_total_usd": 0,
+        "days": 4,
+        "travel_style": "midrange",
+        "traveler_profile": "solo"
+      }
+    }
+  }

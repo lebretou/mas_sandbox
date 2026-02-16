@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consistency Inspector — Alignment Grid</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg:          #f5f6f8;
+    --surface:     #ffffff;
+    --surface-2:   #f0f1f4;
+    --border:      #e0e2e8;
+    --border-hi:   #c8cbd4;
+    --text-1:      #1a1d26;
+    --text-2:      #5c6478;
+    --text-3:      #9ca3b4;
+    --match:       #16a34a;
+    --match-dim:   #e6f5ec;
+    --deletion:    #dc2626;
+    --deletion-dim:#fce8e8;
+    --insertion:   #d97706;
+    --insertion-dim:#fef3e2;
+    --type-err:    #9333ea;
+    --type-err-dim:#f3e8ff;
+    --value-drift: #2563eb;
+    --value-drift-dim:#e8f0fe;
+    --length-err:  #db2777;
+    --length-err-dim:#fce7f3;
+    --accent:      #0891b2;
+    --accent-dim:  #e0f7fa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-1);
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 32px 28px;
+  }
+
+  header {
+    margin-bottom: 28px;
+  }
+  header h1 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text-1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px rgba(8,145,178,0.4);
+  }
+  header p {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-2);
+    margin-top: 6px;
+    line-height: 1.6;
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    flex: 1;
+  }
+  .stat-card .label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .stat-card .value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .stat-card .sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-2);
+    margin-top: 2px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-2);
+  }
+  .legend-swatch {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+  }
+
+  /* Spine */
+  #spine-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .spine-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .spine-table th,
+  .spine-table td {
+    padding: 0;
+    border: none;
+  }
+
+  .spine-header-row th {
+    padding: 8px 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-3);
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 5;
+  }
+  .spine-header-row th:first-child {
+    text-align: left;
+    padding-left: 14px;
+    min-width: 200px;
+    width: 200px;
+  }
+
+  .spine-key-row {
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .spine-key-row:hover {
+    background: var(--surface-2);
+  }
+  .spine-key-row.selected {
+    background: var(--accent-dim);
+  }
+  .spine-key-row.group-header {
+    border-top: 1px solid var(--border);
+  }
+
+  .spine-key-cell {
+    padding: 5px 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-2);
+    white-space: nowrap;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border);
+  }
+  .spine-key-cell .indent {
+    display: inline-block;
+  }
+  .spine-key-cell .key-name {
+    color: var(--text-2);
+  }
+  .spine-key-cell .key-path {
+    color: var(--text-3);
+    margin-right: 4px;
+  }
+  .spine-key-row.selected .spine-key-cell .key-name {
+    color: var(--accent);
+  }
+
+  .spine-value-cell {
+    padding: 4px 3px;
+    text-align: center;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cell-block {
+    width: 100%;
+    height: 22px;
+    border-radius: 3px;
+    transition: transform 0.1s, box-shadow 0.15s;
+    cursor: pointer;
+    position: relative;
+  }
+  .cell-block:hover {
+    transform: scale(1.15);
+    z-index: 2;
+  }
+
+  .cell-match       { background: var(--match-dim); border: 1px solid rgba(22,163,74,0.3); }
+  .cell-deletion     { background: var(--deletion-dim); border: 1px solid rgba(220,38,38,0.35); box-shadow: inset 0 0 8px rgba(220,38,38,0.06); }
+  .cell-insertion    { background: var(--insertion-dim); border: 1px solid rgba(217,119,6,0.35); box-shadow: inset 0 0 8px rgba(217,119,6,0.06); }
+  .cell-type-error   { background: var(--type-err-dim); border: 1px solid rgba(147,51,234,0.3); box-shadow: inset 0 0 8px rgba(147,51,234,0.06); }
+  .cell-value-drift  { background: var(--value-drift-dim); border: 1px solid rgba(37,99,235,0.3); }
+  .cell-length-error { background: var(--length-err-dim); border: 1px solid rgba(219,39,119,0.3); box-shadow: inset 0 0 8px rgba(219,39,119,0.06); }
+
+  .cell-marker {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  /* Lens */
+  #lens-container {
+    overflow: hidden;
+    transition: max-height 0.3s ease, opacity 0.25s ease;
+    max-height: 0;
+    opacity: 0;
+    margin-top: 0;
+  }
+  #lens-container.open {
+    max-height: 800px;
+    opacity: 1;
+    margin-top: 16px;
+  }
+
+  .lens-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+
+  .lens-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .lens-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .lens-subtitle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-3);
+    margin-top: 2px;
+  }
+  .lens-close {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+  }
+  .lens-close:hover { border-color: var(--text-2); }
+
+  .lens-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+  }
+
+  .lens-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    min-height: 60px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .lens-card:hover {
+    border-color: var(--border-hi);
+  }
+  .lens-card.anomaly {
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+  .lens-card.selected-card {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .lens-card .run-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text-3);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .lens-card .val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-1);
+    word-break: break-word;
+    line-height: 1.4;
+  }
+  .lens-card .val.mismatch {
+    color: var(--deletion);
+  }
+  .lens-card .val.type-err {
+    color: var(--type-err);
+  }
+  .lens-card .val.missing-val {
+    color: var(--deletion);
+    font-style: italic;
+    opacity: 0.6;
+  }
+
+  /* Number dot plot in lens */
+  .dot-plot-container {
+    margin-top: 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .dot-plot-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  /* String length bars in lens */
+  .length-bar-container {
+    margin-top: 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+
+  /* Array summary in lens */
+  .array-summary {
+    margin-top: 12px;
+  }
+  .array-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+  }
+  .array-blocks {
+    display: flex;
+    gap: 3px;
+  }
+  .array-block {
+    width: 22px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--match-dim);
+    border: 1px solid rgba(22,163,74,0.2);
+  }
+  .array-block.extra {
+    background: var(--insertion-dim);
+    border-color: rgba(245,158,11,0.3);
+  }
+  .array-block.missing {
+    background: var(--deletion-dim);
+    border-color: rgba(239,68,68,0.3);
+    opacity: 0.5;
+  }
+
+  /* Diff panel */
+  #diff-container {
+    overflow: hidden;
+    transition: max-height 0.3s ease, opacity 0.25s ease;
+    max-height: 0;
+    opacity: 0;
+    margin-top: 0;
+  }
+  #diff-container.open {
+    max-height: 600px;
+    opacity: 1;
+    margin-top: 12px;
+  }
+
+  .diff-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .diff-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .diff-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-1);
+  }
+  .diff-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .diff-col {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    overflow: auto;
+    max-height: 300px;
+  }
+  .diff-col-label {
+    font-size: 9px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .diff-col pre {
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--text-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .diff-col pre .diff-add { color: var(--insertion); }
+  .diff-col pre .diff-del { color: var(--deletion); }
+  .diff-col pre .diff-change { color: var(--type-err); }
+  .diff-col pre .diff-match { color: var(--text-3); }
+
+  .hint-bar {
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-3);
+    padding: 12px;
+    margin-top: 8px;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    z-index: 1000;
+    background: var(--surface-2);
+    border: 1px solid var(--border-hi);
+    border-radius: 6px;
+    padding: 10px 12px;
+    pointer-events: none;
+    font-family: 'IBM Plex Mono', monospace;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    max-width: 320px;
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  .tooltip.visible { opacity: 1; }
+  .tooltip .tt-key { font-size: 10px; color: var(--accent); margin-bottom: 4px; }
+  .tooltip .tt-status { font-size: 10px; margin-bottom: 4px; }
+  .tooltip .tt-val { font-size: 11px; color: var(--text-1); word-break: break-word; }
+  .tooltip .tt-consensus { font-size: 10px; color: var(--text-3); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <h1><span class="dot"></span>Consistency Inspector</h1>
+    <p id="subtitle">Alignment Grid — loading data from json_output_data/ …</p>
+  </header>
+
+  <div class="stats-row" id="stats-row"></div>
+
+  <div class="legend" id="legend"></div>
+
+  <div id="spine-container"></div>
+
+  <div id="lens-container">
+    <div class="lens-panel" id="lens-panel"></div>
+  </div>
+
+  <div id="diff-container">
+    <div class="diff-panel" id="diff-panel"></div>
+  </div>
+
+  <div class="hint-bar">Click a schema key row to open the lens · Click a run card to see the diff · Hover cells for details</div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ============================================================
+// DATA: loaded from json_output_data/ directory
+// ============================================================
+let RUNS = [];
+
+// ============================================================
+// ANALYSIS ENGINE
+// ============================================================
+
+function flattenPaths(obj, prefix = '') {
+  const paths = [];
+  for (const [k, v] of Object.entries(obj)) {
+    const path = prefix ? `${prefix}.${k}` : k;
+    if (Array.isArray(v)) {
+      paths.push({ path, type: 'array', depth: path.split('.').length - 1 });
+      // Collect union of keys across all array items
+      const subKeys = new Set();
+      v.forEach(item => {
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          Object.keys(item).forEach(sk => subKeys.add(sk));
+        }
+      });
+      subKeys.forEach(sk => {
+        // Determine the dominant type across items
+        const types = v.map(item => item?.[sk] !== undefined ? typeof item[sk] : undefined).filter(Boolean);
+        const mode = types.sort((a,b) => types.filter(t=>t===a).length - types.filter(t=>t===b).length).pop() || 'unknown';
+        paths.push({ path: `${path}[].${sk}`, type: mode, depth: path.split('.').length, isArrayChild: true, arrayPath: path });
+      });
+    } else if (v && typeof v === 'object') {
+      paths.push({ path, type: 'object', depth: path.split('.').length - 1 });
+      paths.push(...flattenPaths(v, path));
+    } else {
+      paths.push({ path, type: typeof v, depth: path.split('.').length - 1 });
+    }
+  }
+  return paths;
+}
+
+function getValueAtPath(obj, path) {
+  const parts = path.split('.');
+  let current = obj;
+  for (const p of parts) {
+    if (current === undefined || current === null) return undefined;
+    current = current[p];
+  }
+  return current;
+}
+
+function getArrayChildValues(obj, arrayPath, childKey) {
+  const arr = getValueAtPath(obj, arrayPath);
+  if (!Array.isArray(arr)) return [];
+  return arr.map(item => item?.[childKey]);
+}
+
+function buildSchema(runs) {
+  // Union all paths across all runs
+  const allPathsMap = new Map();
+  runs.forEach(run => {
+    const paths = flattenPaths(run.output);
+    paths.forEach(p => {
+      if (!allPathsMap.has(p.path)) allPathsMap.set(p.path, p);
+    });
+  });
+  return Array.from(allPathsMap.values());
+}
+
+function computeConsensus(runs, schema) {
+  const consensus = {};
+  schema.forEach(s => {
+    if (s.isArrayChild) {
+      // Collect all values across all runs, all array items
+      const arrayKey = s.arrayPath.replace(/^output\.?/, '');
+      const childKey = s.path.split('[].')[1];
+      const allVals = [];
+      runs.forEach(r => {
+        const vals = getArrayChildValues(r.output, s.arrayPath.replace(/^output\.?/, '') || undefined, childKey);
+        // Hmm, need to handle the path properly
+      });
+      // Simplify: just use frequency for type consensus
+      const types = [];
+      runs.forEach(r => {
+        const rawPath = s.arrayPath.startsWith('output.') ? s.arrayPath.slice(7) : s.arrayPath;
+        const arr = getValueAtPath(r.output, rawPath);
+        if (Array.isArray(arr)) {
+          arr.forEach(item => {
+            const ck = s.path.split('[].')[1];
+            if (item?.[ck] !== undefined) types.push(typeof item[ck]);
+          });
+        }
+      });
+      consensus[s.path] = { type: mode(types) || s.type, isArrayChild: true };
+    } else if (s.type === 'array') {
+      const rawPath = s.path.startsWith('output.') ? s.path.slice(7) : s.path;
+      const lengths = runs.map(r => {
+        const v = getValueAtPath(r.output, rawPath);
+        return Array.isArray(v) ? v.length : null;
+      }).filter(l => l !== null);
+      consensus[s.path] = { type: 'array', length: mode(lengths) };
+    } else if (s.type === 'object') {
+      consensus[s.path] = { type: 'object' };
+    } else {
+      const rawPath = s.path.startsWith('output.') ? s.path.slice(7) : s.path;
+      const vals = runs.map(r => getValueAtPath(r.output, rawPath));
+      const types = vals.filter(v => v !== undefined).map(v => typeof v);
+      const consensusType = mode(types) || s.type;
+      const definedVals = vals.filter(v => v !== undefined && typeof v === consensusType);
+      consensus[s.path] = {
+        type: consensusType,
+        value: mode(definedVals),
+        values: definedVals,
+      };
+    }
+  });
+  return consensus;
+}
+
+function mode(arr) {
+  if (!arr.length) return undefined;
+  const freq = {};
+  arr.forEach(v => { const k = JSON.stringify(v); freq[k] = (freq[k]||0)+1; });
+  const best = Object.entries(freq).sort((a,b) => b[1]-a[1])[0];
+  return JSON.parse(best[0]);
+}
+
+function classifyCell(run, schemaEntry, consensus) {
+  const s = schemaEntry;
+  const c = consensus[s.path];
+  if (!c) return { status: 'match', value: undefined };
+
+  if (s.type === 'array') {
+    const rawPath = s.path.startsWith('output.') ? s.path.slice(7) : s.path;
+    const val = getValueAtPath(run.output, rawPath);
+    if (!Array.isArray(val)) return { status: 'deletion', value: null };
+    if (val.length !== c.length) return { status: 'length-error', value: val.length, expected: c.length };
+    return { status: 'match', value: val.length };
+  }
+
+  if (s.type === 'object') {
+    const rawPath = s.path.startsWith('output.') ? s.path.slice(7) : s.path;
+    const val = getValueAtPath(run.output, rawPath);
+    if (val === undefined) return { status: 'deletion', value: null };
+    if (typeof val !== 'object' || Array.isArray(val)) return { status: 'type-error', value: val, expected: 'object' };
+    return { status: 'match', value: '[object]' };
+  }
+
+  if (s.isArrayChild) {
+    const rawArrayPath = s.arrayPath.startsWith('output.') ? s.arrayPath.slice(7) : s.arrayPath;
+    const childKey = s.path.split('[].')[1];
+    const arr = getValueAtPath(run.output, rawArrayPath);
+    if (!Array.isArray(arr)) return { status: 'deletion', value: null };
+
+    // Check across all array items
+    const issues = [];
+    const values = [];
+    arr.forEach((item, i) => {
+      const v = item?.[childKey];
+      if (v === undefined) issues.push({ type: 'deletion', index: i });
+      else if (typeof v !== c.type) issues.push({ type: 'type-error', index: i, actual: typeof v, value: v });
+      else values.push(v);
+    });
+
+    if (issues.some(i => i.type === 'deletion')) return { status: 'deletion', value: values, issues };
+    if (issues.some(i => i.type === 'type-error')) return { status: 'type-error', value: values, issues, actual: issues[0]?.actual };
+    return { status: 'match', value: values };
+  }
+
+  // Scalar
+  const rawPath = s.path.startsWith('output.') ? s.path.slice(7) : s.path;
+  const val = getValueAtPath(run.output, rawPath);
+  if (val === undefined) return { status: 'deletion', value: null };
+  if (typeof val !== c.type) return { status: 'type-error', value: val, expected: c.type, actual: typeof val };
+  if (c.type === 'number' && c.values) {
+    const median = c.values.sort((a,b)=>a-b)[Math.floor(c.values.length/2)];
+    if (Math.abs(val - median) > median * 0.3) return { status: 'value-drift', value: val };
+  }
+  if (c.type === 'string' && c.value !== undefined && val !== c.value) {
+    return { status: 'value-drift', value: val };
+  }
+  return { status: 'match', value: val };
+}
+
+// Also detect hallucinated (extra) keys per run
+function findHallucinations(run, schema) {
+  const schemaPaths = new Set(schema.map(s => {
+    const raw = s.path.startsWith('output.') ? s.path.slice(7) : s.path;
+    return raw;
+  }));
+  const extras = [];
+  function walk(obj, prefix) {
+    if (!obj || typeof obj !== 'object') return;
+    if (Array.isArray(obj)) return; // skip arrays for now
+    for (const [k,v] of Object.entries(obj)) {
+      const p = prefix ? `${prefix}.${k}` : k;
+      if (!schemaPaths.has(p) && !schemaPaths.has(`output.${p}`)) {
+        extras.push({ path: p, value: v, type: typeof v });
+      }
+      if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, p);
+    }
+  }
+  walk(run.output, '');
+  return extras;
+}
+
+// ============================================================
+// BUILD DATA MODEL (populated after data loads)
+// ============================================================
+let schema, displaySchema, consensus, runAnalysis;
+
+// ============================================================
+// RENDERING
+// ============================================================
+const statusColors = {
+  'match':       { bg: 'var(--match-dim)',      fg: 'var(--match)',       cls: 'cell-match' },
+  'deletion':    { bg: 'var(--deletion-dim)',    fg: 'var(--deletion)',    cls: 'cell-deletion' },
+  'insertion':   { bg: 'var(--insertion-dim)',    fg: 'var(--insertion)',   cls: 'cell-insertion' },
+  'type-error':  { bg: 'var(--type-err-dim)',    fg: 'var(--type-err)',    cls: 'cell-type-error' },
+  'value-drift': { bg: 'var(--value-drift-dim)', fg: 'var(--value-drift)', cls: 'cell-value-drift' },
+  'length-error':{ bg: 'var(--length-err-dim)',  fg: 'var(--length-err)',  cls: 'cell-length-error' },
+};
+
+// --- Stats ---
+function renderStats() {
+  const container = d3.select('#stats-row');
+  const clean = runAnalysis.filter(r => r.issues === 0).length;
+  const avg = Math.round(runAnalysis.reduce((a,r) => a+r.score, 0) / runAnalysis.length);
+  const totalIssues = runAnalysis.reduce((a,r) => a+r.issues, 0);
+  const worstRun = runAnalysis.reduce((w,r) => r.score < w.score ? r : w, runAnalysis[0]);
+
+  const stats = [
+    { label: 'Runs', value: RUNS.length, color: 'var(--accent)', sub: `${clean} clean` },
+    { label: 'Avg Integrity', value: `${avg}%`, color: avg >= 90 ? 'var(--match)' : 'var(--insertion)', sub: '' },
+    { label: 'Total Anomalies', value: totalIssues, color: totalIssues > 0 ? 'var(--deletion)' : 'var(--match)', sub: `across all runs` },
+    { label: 'Worst Run', value: worstRun.label, color: 'var(--deletion)', sub: `${worstRun.score}% integrity` },
+  ];
+
+  stats.forEach(s => {
+    const card = container.append('div').attr('class', 'stat-card');
+    card.append('div').attr('class', 'label').text(s.label);
+    card.append('div').attr('class', 'value').style('color', s.color).text(s.value);
+    if (s.sub) card.append('div').attr('class', 'sub').text(s.sub);
+  });
+}
+
+// --- Legend ---
+function renderLegend() {
+  const items = [
+    { label: 'Match', color: 'var(--match)', bg: 'var(--match-dim)' },
+    { label: 'Deletion', color: 'var(--deletion)', bg: 'var(--deletion-dim)' },
+    { label: 'Type Error', color: 'var(--type-err)', bg: 'var(--type-err-dim)' },
+    { label: 'Value Drift', color: 'var(--value-drift)', bg: 'var(--value-drift-dim)' },
+    { label: 'Array Length', color: 'var(--length-err)', bg: 'var(--length-err-dim)' },
+    { label: 'Insertion', color: 'var(--insertion)', bg: 'var(--insertion-dim)' },
+  ];
+  const container = d3.select('#legend');
+  items.forEach(it => {
+    const item = container.append('div').attr('class', 'legend-item');
+    item.append('div').attr('class', 'legend-swatch')
+      .style('background', it.bg)
+      .style('border', `1px solid ${it.color}`);
+    item.append('span').text(it.label);
+  });
+}
+
+// --- Spine ---
+let selectedKey = null;
+let selectedRunIndex = null;
+
+function renderSpine() {
+  const container = d3.select('#spine-container');
+  const table = container.append('table').attr('class', 'spine-table');
+
+  // Header
+  const thead = table.append('thead');
+  const headerRow = thead.append('tr').attr('class', 'spine-header-row');
+  headerRow.append('th').text('Schema Key');
+  runAnalysis.forEach(r => {
+    const th = headerRow.append('th');
+    th.text(r.label);
+    th.append('div')
+      .style('margin-top', '3px')
+      .style('height', '3px')
+      .style('border-radius', '1.5px')
+      .style('background', r.score >= 95 ? 'var(--match)' : r.score >= 80 ? 'var(--insertion)' : 'var(--deletion)')
+      .style('opacity', '0.6')
+      .style('width', `${r.score}%`);
+  });
+
+  // Body
+  const tbody = table.append('tbody');
+
+  // Group keys by top-level
+  let lastGroup = '';
+  displaySchema.forEach(s => {
+    const topLevel = s.path.split('.')[1] || s.path.split('.')[0];
+    const isNewGroup = topLevel !== lastGroup;
+    lastGroup = topLevel;
+
+    const rawPath = s.path.startsWith('output.') ? s.path.slice(7) : s.path;
+    const parts = rawPath.replace('[]', '[ ]').split('.');
+    const shortKey = parts[parts.length - 1];
+    const depth = parts.length - 1;
+
+    const row = tbody.append('tr')
+      .attr('class', `spine-key-row ${isNewGroup ? 'group-header' : ''}`)
+      .attr('data-path', s.path)
+      .on('click', () => toggleLens(s));
+
+    const keyCell = row.append('td').attr('class', 'spine-key-cell');
+    keyCell.append('span').attr('class', 'indent').style('width', `${depth * 14}px`);
+    if (depth > 0) {
+      keyCell.append('span').attr('class', 'key-path').text(parts.slice(0, -1).join('.') + '.');
+    }
+    keyCell.append('span').attr('class', 'key-name').text(shortKey);
+
+    // One cell per run
+    runAnalysis.forEach(r => {
+      const cell = r.cells[s.path];
+      const status = cell ? cell.status : 'match';
+      const sc = statusColors[status] || statusColors['match'];
+
+      const td = row.append('td').attr('class', 'spine-value-cell');
+      const block = td.append('div').attr('class', `cell-block ${sc.cls}`);
+
+      // Add inner markers
+      if (status === 'deletion') {
+        block.append('div').attr('class', 'cell-marker')
+          .style('top', '50%').style('left', '15%').style('right', '15%')
+          .style('height', '1px').style('background', sc.fg).style('opacity', '0.5');
+      }
+      if (status === 'type-error') {
+        block.append('div').attr('class', 'cell-marker')
+          .style('top', '3px').style('right', '3px')
+          .style('width', '4px').style('height', '4px')
+          .style('border-radius', '50%')
+          .style('background', sc.fg)
+          .style('box-shadow', `0 0 4px ${sc.fg}`);
+      }
+      if (status === 'length-error') {
+        block.append('div').attr('class', 'cell-marker')
+          .style('top', '2px').style('left', '2px').style('bottom', '2px')
+          .style('width', '3px').style('border-radius', '1px')
+          .style('background', sc.fg).style('opacity', '0.6');
+      }
+
+      // Tooltip
+      block.on('mouseenter', function(event) {
+        showTooltip(event, r, s, cell);
+      }).on('mouseleave', hideTooltip)
+        .on('click', function(event) {
+          event.stopPropagation();
+          openDiff(r, s);
+        });
+    });
+  });
+}
+
+// --- Tooltip ---
+const tooltip = d3.select('#tooltip');
+
+function showTooltip(event, run, schemaEntry, cell) {
+  const rawPath = schemaEntry.path.startsWith('output.') ? schemaEntry.path.slice(7) : schemaEntry.path;
+  const status = cell?.status || 'match';
+  const sc = statusColors[status] || statusColors['match'];
+
+  let html = `<div class="tt-key">${rawPath}</div>`;
+  html += `<div class="tt-status" style="color:${sc.fg}">${status.replace('-', ' ')}</div>`;
+
+  if (cell) {
+    let valStr = '';
+    if (cell.value === null || cell.value === undefined) {
+      valStr = '<em style="opacity:0.5">missing</em>';
+    } else if (Array.isArray(cell.value)) {
+      valStr = cell.value.map(v => typeof v === 'string' ? `"${v.slice(0, 30)}${v.length>30?'…':''}"` : v).join(', ');
+    } else if (typeof cell.value === 'string' && cell.value.length > 60) {
+      valStr = `"${cell.value.slice(0, 60)}…" (${cell.value.length} chars)`;
+    } else {
+      valStr = JSON.stringify(cell.value);
+    }
+    html += `<div class="tt-val">${valStr}</div>`;
+    if (cell.expected) html += `<div class="tt-consensus">Expected: ${cell.expected}</div>`;
+    if (cell.issues?.length) {
+      html += `<div class="tt-consensus">Issues in items: ${cell.issues.map(i => `[${i.index}] ${i.type}`).join(', ')}</div>`;
+    }
+  }
+
+  tooltip.html(html)
+    .style('left', `${Math.min(event.clientX + 12, window.innerWidth - 340)}px`)
+    .style('top', `${event.clientY + 12}px`)
+    .classed('visible', true);
+}
+
+function hideTooltip() {
+  tooltip.classed('visible', false);
+}
+
+// --- Lens ---
+function toggleLens(schemaEntry) {
+  const container = d3.select('#lens-container');
+  const panel = d3.select('#lens-panel');
+
+  // Deselect row highlight
+  d3.selectAll('.spine-key-row').classed('selected', false);
+
+  if (selectedKey === schemaEntry.path) {
+    selectedKey = null;
+    container.classed('open', false);
+    d3.select('#diff-container').classed('open', false);
+    return;
+  }
+
+  selectedKey = schemaEntry.path;
+  d3.select(`[data-path="${schemaEntry.path}"]`).classed('selected', true);
+
+  panel.html('');
+  const rawPath = schemaEntry.path.startsWith('output.') ? schemaEntry.path.slice(7) : schemaEntry.path;
+
+  // Header
+  const header = panel.append('div').attr('class', 'lens-header');
+  const headerLeft = header.append('div');
+  headerLeft.append('div').attr('class', 'lens-title').text(rawPath);
+  headerLeft.append('div').attr('class', 'lens-subtitle').text(`Type: ${schemaEntry.type}${schemaEntry.isArrayChild ? ' (per array item)' : ''}`);
+  header.append('button').attr('class', 'lens-close').text('Close').on('click', () => {
+    selectedKey = null;
+    container.classed('open', false);
+    d3.selectAll('.spine-key-row').classed('selected', false);
+    d3.select('#diff-container').classed('open', false);
+  });
+
+  // Value cards
+  const grid = panel.append('div').attr('class', 'lens-grid');
+
+  runAnalysis.forEach(r => {
+    const cell = r.cells[schemaEntry.path];
+    const status = cell?.status || 'match';
+    const isAnomaly = status !== 'match';
+
+    const card = grid.append('div')
+      .attr('class', `lens-card ${isAnomaly ? 'anomaly' : ''} ${selectedRunIndex === r.index ? 'selected-card' : ''}`)
+      .on('click', () => openDiff(r, schemaEntry));
+
+    card.append('div').attr('class', 'run-label').text(r.label);
+
+    if (schemaEntry.type === 'array') {
+      // Show array length + blocks
+      const arrPath = rawPath;
+      const val = getValueAtPath(RUNS[r.index].output, arrPath);
+      const len = Array.isArray(val) ? val.length : 0;
+      const expectedLen = consensus[schemaEntry.path]?.length || 4;
+
+      card.append('div').attr('class', `val ${len !== expectedLen ? 'mismatch' : ''}`)
+        .text(`${len} items`);
+
+      const blocks = card.append('div').attr('class', 'array-blocks').style('margin-top', '6px');
+      for (let i = 0; i < Math.max(len, expectedLen); i++) {
+        blocks.append('div').attr('class', `array-block ${i >= expectedLen ? 'extra' : i >= len ? 'missing' : ''}`);
+      }
+    } else if (schemaEntry.isArrayChild) {
+      // Show values across array items
+      const arrPath = (schemaEntry.arrayPath.startsWith('output.') ? schemaEntry.arrayPath.slice(7) : schemaEntry.arrayPath);
+      const childKey = schemaEntry.path.split('[].')[1];
+      const arr = getValueAtPath(RUNS[r.index].output, arrPath);
+      if (Array.isArray(arr)) {
+        arr.forEach((item, idx) => {
+          const v = item?.[childKey];
+          const valDiv = card.append('div').style('margin-bottom', '3px');
+          if (v === undefined) {
+            valDiv.attr('class', 'val missing-val').text(`[${idx}] —`);
+          } else if (typeof v !== consensus[schemaEntry.path]?.type) {
+            valDiv.attr('class', 'val type-err').text(`[${idx}] ${JSON.stringify(v).slice(0, 40)}`);
+          } else {
+            const display = typeof v === 'string' && v.length > 35 ? `"${v.slice(0,35)}…"` : JSON.stringify(v);
+            valDiv.attr('class', 'val').text(`[${idx}] ${display}`);
+          }
+        });
+      } else {
+        card.append('div').attr('class', 'val missing-val').text('array missing');
+      }
+    } else {
+      // Scalar
+      const val = cell?.value;
+      if (val === null || val === undefined) {
+        card.append('div').attr('class', 'val missing-val').text('missing');
+      } else {
+        const display = typeof val === 'string' && val.length > 50 ? `"${val.slice(0,50)}…"` : JSON.stringify(val);
+        const cls = isAnomaly ? (status === 'type-error' ? 'val type-err' : 'val mismatch') : 'val';
+        card.append('div').attr('class', cls).text(display);
+      }
+    }
+  });
+
+  // Supplementary viz
+  if (!schemaEntry.isArrayChild && schemaEntry.type !== 'array' && schemaEntry.type !== 'object') {
+    // For numbers, add dot plot
+    const consType = consensus[schemaEntry.path]?.type;
+    if (consType === 'number') {
+      renderDotPlot(panel, schemaEntry, rawPath);
+    }
+    // For strings, add length bars
+    if (consType === 'string') {
+      renderLengthBars(panel, schemaEntry, rawPath);
+    }
+  }
+  if (schemaEntry.isArrayChild && consensus[schemaEntry.path]?.type === 'number') {
+    renderArrayNumberPlot(panel, schemaEntry);
+  }
+
+  container.classed('open', true);
+}
+
+function renderDotPlot(panel, schemaEntry, rawPath) {
+  const container = panel.append('div').attr('class', 'dot-plot-container');
+  container.append('div').attr('class', 'dot-plot-label').text('Value Distribution');
+
+  const values = runAnalysis.map(r => ({ val: r.cells[schemaEntry.path]?.value, run: r })).filter(d => typeof d.val === 'number');
+  if (!values.length) return;
+
+  const w = 600, h = 50, pad = { left: 50, right: 20 };
+  const svg = container.append('svg').attr('width', '100%').attr('viewBox', `0 0 ${w} ${h}`);
+
+  const extent = d3.extent(values, d => d.val);
+  const x = d3.scaleLinear().domain([extent[0] * 0.9, extent[1] * 1.1]).range([pad.left, w - pad.right]);
+
+  svg.append('line')
+    .attr('x1', pad.left).attr('x2', w - pad.right)
+    .attr('y1', h/2).attr('y2', h/2)
+    .attr('stroke', 'var(--border)').attr('stroke-width', 1);
+
+  svg.selectAll('circle').data(values).enter().append('circle')
+    .attr('cx', d => x(d.val))
+    .attr('cy', h/2)
+    .attr('r', 5)
+    .attr('fill', d => d.run.cells[schemaEntry.path]?.status === 'match' ? 'var(--match)' : 'var(--value-drift)')
+    .attr('opacity', 0.8)
+    .attr('stroke', 'var(--bg)').attr('stroke-width', 1);
+
+  svg.selectAll('.vlabel').data(values).enter().append('text')
+    .attr('x', d => x(d.val))
+    .attr('y', h/2 - 10)
+    .attr('text-anchor', 'middle')
+    .attr('font-size', 8)
+    .attr('font-family', 'IBM Plex Mono')
+    .attr('fill', 'var(--text-3)')
+    .text(d => d.val);
+}
+
+function renderLengthBars(panel, schemaEntry, rawPath) {
+  const container = panel.append('div').attr('class', 'length-bar-container');
+  container.append('div').attr('class', 'dot-plot-label').text('String Length');
+
+  const values = runAnalysis.map(r => {
+    const v = r.cells[schemaEntry.path]?.value;
+    return { len: typeof v === 'string' ? v.length : 0, run: r, present: v !== null && v !== undefined };
+  });
+
+  const w = 600, h = values.length * 20 + 10, pad = { left: 50, right: 20 };
+  const svg = container.append('svg').attr('width', '100%').attr('viewBox', `0 0 ${w} ${h}`);
+
+  const maxLen = d3.max(values, d => d.len) || 1;
+  const x = d3.scaleLinear().domain([0, maxLen]).range([pad.left, w - pad.right]);
+
+  values.forEach((d, i) => {
+    const y = i * 20 + 8;
+    svg.append('text')
+      .attr('x', pad.left - 6).attr('y', y + 6)
+      .attr('text-anchor', 'end')
+      .attr('font-size', 9).attr('font-family', 'IBM Plex Mono')
+      .attr('fill', 'var(--text-3)').text(`R${d.run.index + 1}`);
+
+    svg.append('rect')
+      .attr('x', pad.left).attr('y', y)
+      .attr('width', d.present ? x(d.len) - pad.left : 0)
+      .attr('height', 10)
+      .attr('rx', 2)
+      .attr('fill', d.present ? (d.run.cells[schemaEntry.path]?.status === 'match' ? 'var(--match-dim)' : 'var(--value-drift-dim)') : 'var(--deletion-dim)')
+      .attr('stroke', d.present ? 'var(--match)' : 'var(--deletion)')
+      .attr('stroke-opacity', 0.3);
+
+    svg.append('text')
+      .attr('x', d.present ? Math.max(pad.left + 4, x(d.len) + 4) : pad.left + 4)
+      .attr('y', y + 8)
+      .attr('font-size', 8).attr('font-family', 'IBM Plex Mono')
+      .attr('fill', 'var(--text-2)').text(d.present ? d.len : 'missing');
+  });
+}
+
+function renderArrayNumberPlot(panel, schemaEntry) {
+  const container = panel.append('div').attr('class', 'dot-plot-container');
+  container.append('div').attr('class', 'dot-plot-label').text('Per-Item Distribution');
+
+  const childKey = schemaEntry.path.split('[].')[1];
+  const arrPath = (schemaEntry.arrayPath.startsWith('output.') ? schemaEntry.arrayPath.slice(7) : schemaEntry.arrayPath);
+
+  const allValues = [];
+  RUNS.forEach((run, ri) => {
+    const arr = getValueAtPath(run.output, arrPath);
+    if (Array.isArray(arr)) {
+      arr.forEach((item, di) => {
+        const v = item?.[childKey];
+        if (typeof v === 'number') allValues.push({ val: v, run: ri, day: di });
+      });
+    }
+  });
+  if (!allValues.length) return;
+
+  const days = [...new Set(allValues.map(d => d.day))].sort((a,b) => a-b);
+  const w = 600, rowH = 36, h = days.length * rowH + 20, pad = { left: 50, right: 20 };
+  const svg = container.append('svg').attr('width', '100%').attr('viewBox', `0 0 ${w} ${h}`);
+
+  const extent = d3.extent(allValues, d => d.val);
+  const x = d3.scaleLinear().domain([extent[0] * 0.85, extent[1] * 1.15]).range([pad.left, w - pad.right]);
+
+  days.forEach((day, i) => {
+    const y = i * rowH + 14;
+    svg.append('text')
+      .attr('x', pad.left - 6).attr('y', y + 4)
+      .attr('text-anchor', 'end')
+      .attr('font-size', 9).attr('font-family', 'IBM Plex Mono')
+      .attr('fill', 'var(--text-3)').text(`Day ${day + 1}`);
+
+    svg.append('line')
+      .attr('x1', pad.left).attr('x2', w - pad.right)
+      .attr('y1', y).attr('y2', y)
+      .attr('stroke', 'var(--border)').attr('stroke-width', 1);
+
+    const pts = allValues.filter(d => d.day === day);
+    svg.selectAll(null).data(pts).enter().append('circle')
+      .attr('cx', d => x(d.val))
+      .attr('cy', y)
+      .attr('r', 4)
+      .attr('fill', 'var(--accent)')
+      .attr('opacity', 0.7)
+      .attr('stroke', 'var(--bg)').attr('stroke-width', 1);
+  });
+}
+
+// --- Diff ---
+function openDiff(run, schemaEntry) {
+  selectedRunIndex = run.index;
+  const container = d3.select('#diff-container');
+  const panel = d3.select('#diff-panel');
+  panel.html('');
+
+  const rawPath = schemaEntry.path.startsWith('output.') ? schemaEntry.path.slice(7) : schemaEntry.path;
+
+  const header = panel.append('div').attr('class', 'diff-header');
+  header.append('div').attr('class', 'diff-title').text(`${run.label} · ${rawPath}`);
+  header.append('button').attr('class', 'lens-close').text('Close').on('click', () => {
+    selectedRunIndex = null;
+    container.classed('open', false);
+  });
+
+  const cols = panel.append('div').attr('class', 'diff-columns');
+
+  // Consensus
+  const consCol = cols.append('div').attr('class', 'diff-col');
+  consCol.append('div').attr('class', 'diff-col-label').text('Consensus (Run 1)');
+  const consVal = getExtractedValue(RUNS[0], schemaEntry);
+  consCol.append('pre').text(JSON.stringify(consVal, null, 2));
+
+  // This run
+  const runCol = cols.append('div').attr('class', 'diff-col');
+  runCol.append('div').attr('class', 'diff-col-label').text(run.label);
+  const runVal = getExtractedValue(RUNS[run.index], schemaEntry);
+  const runPre = runCol.append('pre');
+  const runStr = JSON.stringify(runVal, null, 2);
+  const consStr = JSON.stringify(consVal, null, 2);
+
+  if (runStr === consStr) {
+    runPre.html(`<span class="diff-match">${escapeHtml(runStr)}</span>`);
+  } else {
+    // Simple line-by-line diff coloring
+    const runLines = runStr.split('\n');
+    const consLines = consStr.split('\n');
+    const diffHtml = runLines.map((line, i) => {
+      if (i < consLines.length && line === consLines[i]) {
+        return `<span class="diff-match">${escapeHtml(line)}</span>`;
+      } else if (i >= consLines.length) {
+        return `<span class="diff-add">${escapeHtml(line)}</span>`;
+      } else {
+        return `<span class="diff-change">${escapeHtml(line)}</span>`;
+      }
+    }).join('\n');
+    runPre.html(diffHtml);
+  }
+
+  // Hallucinations
+  if (run.hallucinations.length > 0) {
+    const hallDiv = panel.append('div').style('margin-top', '12px');
+    hallDiv.append('div').attr('class', 'diff-col-label').style('color', 'var(--insertion)').text('Hallucinated Keys');
+    run.hallucinations.forEach(h => {
+      hallDiv.append('div')
+        .style('font-family', 'IBM Plex Mono')
+        .style('font-size', '11px')
+        .style('color', 'var(--insertion)')
+        .style('padding', '4px 0')
+        .text(`${h.path}: ${JSON.stringify(h.value).slice(0, 80)}`);
+    });
+  }
+
+  container.classed('open', true);
+
+  // Re-render lens cards to show selection
+  if (selectedKey) {
+    const entry = displaySchema.find(s => s.path === selectedKey);
+    if (entry) toggleLens(entry);
+  }
+}
+
+function getExtractedValue(run, schemaEntry) {
+  const rawPath = schemaEntry.path.startsWith('output.') ? schemaEntry.path.slice(7) : schemaEntry.path;
+  if (schemaEntry.isArrayChild) {
+    const arrPath = schemaEntry.arrayPath.startsWith('output.') ? schemaEntry.arrayPath.slice(7) : schemaEntry.arrayPath;
+    const childKey = schemaEntry.path.split('[].')[1];
+    const arr = getValueAtPath(run.output, arrPath);
+    if (Array.isArray(arr)) return arr.map(item => ({ [childKey]: item?.[childKey] }));
+    return null;
+  }
+  return getValueAtPath(run.output, rawPath);
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// --- Load data and initialize ---
+async function loadData() {
+  const fileCount = 10;
+  const fetches = [];
+  for (let i = 1; i <= fileCount; i++) {
+    fetches.push(
+      fetch(`json_output_data/data_${i}.json`)
+        .then(r => {
+          if (!r.ok) throw new Error(`failed to load data_${i}.json: ${r.status}`);
+          return r.json();
+        })
+    );
+  }
+  RUNS = await Promise.all(fetches);
+
+  // build analysis model
+  schema = buildSchema(RUNS);
+  displaySchema = schema.filter(s => {
+    if (s.path === 'output') return false;
+    return s.type !== 'object' || s.path === 'output.risk_flags' || s.path === 'output.trip_meta';
+  });
+  consensus = computeConsensus(RUNS, displaySchema);
+  runAnalysis = RUNS.map((run, i) => {
+    const cells = {};
+    displaySchema.forEach(s => {
+      cells[s.path] = classifyCell(run, s, consensus);
+    });
+    const hallucinations = findHallucinations(run, schema);
+    const totalCells = displaySchema.length;
+    const issues = Object.values(cells).filter(c => c.status !== 'match').length;
+    const score = Math.round(((totalCells - issues) / totalCells) * 100);
+    return { index: i, label: `Run ${i+1}`, cells, hallucinations, score, issues };
+  });
+
+  // update subtitle and render
+  document.getElementById('subtitle').textContent =
+    `Alignment Grid — structural integrity across ${RUNS.length} agent runs. Click a row to inspect values. Click a card to diff.`;
+  renderStats();
+  renderLegend();
+  renderSpine();
+}
+
+loadData().catch(err => {
+  document.querySelector('.shell').innerHTML =
+    `<div style="color:var(--deletion);font-family:monospace;padding:40px;">
+      Error loading data: ${err.message}<br><br>
+      Make sure you're serving this file via a local server (e.g. <code>python -m http.server</code>) so fetch() can access the JSON files.
+    </div>`;
+});
+</script>
+</body>
+</html>

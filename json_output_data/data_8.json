@@ -1,0 +1,57 @@
+{
+    "output": {
+      "city": "Shanghai",
+      "country": "China",
+      "currency": "CNY",
+      "itinerary": [
+        {
+          "day": 1,
+          "estimated_daily_cost_local": 650,
+          "highlight_description": "Wander beneath plane trees through heritage lanes, pause at indie cafés, and admire early 20th‑century architecture before a relaxed cocktail on a leafy terrace.",
+          "main_area": "Former French Concession",
+          "must_see_landmark": "Wukang Building",
+          "theme": "culture",
+          "walking_distance_km": 7.2
+        },
+        {
+          "day": 2,
+          "estimated_daily_cost_local": 780,
+          "highlight_description": "Snack your way around the bazaar with xiaolongbao and sweets, step into classical gardens, and round it off with a calm tea tasting away from the crowds.",
+          "main_area": "Yuyuan & Old City",
+          "must_see_landmark": "Yu Garden",
+          "theme": "food",
+          "walking_distance_km": 5.4
+        },
+        {
+          "day": 3,
+          "estimated_daily_cost_local": 920,
+          "highlight_description": "Ride up for sky‑high views, traverse the elevated walkways between gleaming towers, and unwind along the riverside promenade as the skyline lights up.",
+          "main_area": "Pudong (Lujiazui)",
+          "must_see_landmark": "Shanghai Tower",
+          "theme": "modern",
+          "walking_distance_km": 5.9
+        },
+        {
+          "day": 4,
+          "estimated_daily_cost_local": 980,
+          "highlight_description": "Stroll the waterfront at sunset, take a night cruise to see neon reflections on the Huangpu, then meander down Nanjing Road for dessert and people‑watching.",
+          "main_area": "The Bund & Nanjing Road East",
+          "must_see_landmark": "The Bund",
+          "theme": "modern",
+          "walking_distance_km": 6.8
+        }
+      ],
+      "overall_summary": "Four balanced days blend heritage streets, beloved street eats, and cutting‑edge skylines across the Former French Concession, Yuyuan Old City, Pudong’s Lujiazui, and The Bund—comfortably within an 8,000 CNY midrange plan for a solo traveler.",
+      "risk_flags": {
+        "high_walking_load": false,
+        "over_budget": false
+      },
+      "trip_meta": {
+        "budget_total_local": 8000,
+        "budget_total_usd": 1111.11,
+        "days": 4,
+        "travel_style": "midrange",
+        "traveler_profile": "solo"
+      }
+    }
+  }

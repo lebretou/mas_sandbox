@@ -1,0 +1,57 @@
+{
+    "output": {
+      "city": "Shanghai",
+      "country": "China",
+      "currency": "CNY",
+      "itinerary": [
+        {
+          "day": 1,
+          "estimated_daily_cost_local": 1500,
+          "highlight_description": "Stroll the historic waterfront to take in the Art Deco facades facing Pudong’s skyline, then unwind with a Huangpu River cruise at dusk.",
+          "main_area": "The Bund",
+          "must_see_landmark": "The Bund",
+          "theme": "history",
+          "walking_distance_km": 7.2
+        },
+        {
+          "day": 2,
+          "estimated_daily_cost_local": 1550,
+          "highlight_description": "Explore Lujiazui’s soaring towers, ride up Shanghai Tower for sweeping views, and browse gleaming malls and skywalks around the financial district.",
+          "main_area": "Pudong (Lujiazui)",
+          "must_see_landmark": "Shanghai Tower",
+          "theme": "modern",
+          "walking_distance_km": 5.1
+        },
+        {
+          "day": 3,
+          "estimated_daily_cost_local": 1450,
+          "highlight_description": "Wander leafy streets and shikumen lanes, graze on dumplings and café fare in Tianzifang, and sample refined bites in Xintiandi by night.",
+          "main_area": "Former French Concession (Tianzifang & Xintiandi)",
+          "must_see_landmark": "Tianzifang",
+          "theme": "food",
+          "walking_distance_km": 6.6
+        },
+        {
+          "day": 4,
+          "estimated_daily_cost_local": 1550,
+          "highlight_description": "Navigate bazaar alleys to the classical pavilions and ponds of Yu Garden, then pause for tea and snacks near the City God Temple.",
+          "main_area": "Old Town (Yuyuan)",
+          "must_see_landmark": "Yu Garden",
+          "theme": "culture",
+          "walking_distance_km": 4.8
+        }
+      ],
+      "overall_summary": "Four days balance skyline thrills, heritage promenades, leafy café districts, and classical gardens—ideal for a solo midrange trip that comfortably fits within an 8,000 CNY budget.",
+      "risk_flags": {
+        "high_walking_load": false,
+        "over_budget": false
+      },
+      "trip_meta": {
+        "budget_total_local": 8000,
+        "budget_total_usd": 1111.11,
+        "days": 4,
+        "travel_style": "midrange",
+        "traveler_profile": "solo"
+      }
+    }
+  }

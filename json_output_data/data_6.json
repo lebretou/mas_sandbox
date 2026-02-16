@@ -1,0 +1,57 @@
+{
+    "output": {
+      "city": "Shanghai",
+      "country": "China",
+      "currency": "CNY",
+      "itinerary": [
+        {
+          "day": 1,
+          "estimated_daily_cost_local": 1700,
+          "highlight_description": "Take in the skyline from The Bund, wander Nanjing Road Pedestrian Street, and consider a sunset Huangpu River cruise to wrap up the day.",
+          "main_area": "The Bund & Nanjing Road",
+          "must_see_landmark": "The Bund (Waitan)",
+          "theme": "modern",
+          "walking_distance_km": 6.5
+        },
+        {
+          "day": 2,
+          "estimated_daily_cost_local": 1600,
+          "highlight_description": "Stroll leafy streets in the Former French Concession, snack and sip through Tianzifang’s lanes, and drop into small galleries and boutiques along the way.",
+          "main_area": "Former French Concession (Xuhui) & Tianzifang",
+          "must_see_landmark": "Tianzifang",
+          "theme": "food",
+          "walking_distance_km": 6
+        },
+        {
+          "day": 3,
+          "estimated_daily_cost_local": 2000,
+          "highlight_description": "Ride up Shanghai Tower for sweeping views, peek at the SWFC skybridge, then enjoy the Lujiazui riverside promenade and nearby malls for a contemporary vibe.",
+          "main_area": "Pudong (Lujiazui)",
+          "must_see_landmark": "Shanghai Tower",
+          "theme": "modern",
+          "walking_distance_km": 5
+        },
+        {
+          "day": 4,
+          "estimated_daily_cost_local": 1500,
+          "highlight_description": "Wander classic pavilions in Yuyuan Garden, sample bites around the Old Street bazaar, and find calm at Jing'an Temple before a relaxed dinner nearby.",
+          "main_area": "Old Town (Yuyuan) & Jing'an",
+          "must_see_landmark": "Yuyuan Garden",
+          "theme": "culture",
+          "walking_distance_km": 6
+        }
+      ],
+      "overall_summary": "A four-day solo circuit through Shanghai that blends riverfront views on The Bund, sleek Pudong skyscrapers, convivial tastings in the Former French Concession, and heritage corners around Yuyuan—an easy midrange plan that stays within budget.",
+      "risk_flags": {
+        "high_walking_load": false,
+        "over_budget": false
+      },
+      "trip_meta": {
+        "budget_total_local": 8000,
+        "budget_total_usd": 1111.11,
+        "days": 4,
+        "travel_style": "midrange",
+        "traveler_profile": "solo"
+      }
+    }
+  }

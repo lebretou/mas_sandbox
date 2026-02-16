@@ -1,0 +1,57 @@
+{
+    "output": {
+      "city": "Shanghai",
+      "country": "China",
+      "currency": "CNY",
+      "itinerary": [
+        {
+          "day": 1,
+          "estimated_daily_cost_local": 1800,
+          "highlight_description": "Amble from The Bund’s stately riverfront to neon-lit Nanjing Road, browse People’s Square and the Shanghai Museum, then cap the evening with a Huangpu River cruise as the skyline lights up.",
+          "main_area": "The Bund (Waitan) & Nanjing Road Pedestrian Street",
+          "must_see_landmark": "The Bund",
+          "theme": "culture",
+          "walking_distance_km": 7.4
+        },
+        {
+          "day": 2,
+          "estimated_daily_cost_local": 1900,
+          "highlight_description": "Dive into Lujiazui’s futuristic core—ride up Shanghai Tower for sweeping city views, follow the elevated walkway around the financial district, and unwind along the Binjiang riverside before a sleek dinner.",
+          "main_area": "Lujiazui, Pudong",
+          "must_see_landmark": "Shanghai Tower",
+          "theme": "modern",
+          "walking_distance_km": 6.2
+        },
+        {
+          "day": 3,
+          "estimated_daily_cost_local": 1700,
+          "highlight_description": "Wander plane‑tree boulevards sampling cafés and street bites, explore the creative alleys of Tianzifang, and finish with a Shikumen‑style dinner around Xintiandi for a flavorful spin on local cuisine.",
+          "main_area": "Former French Concession (Xuhui) & Tianzifang",
+          "must_see_landmark": "Tianzifang",
+          "theme": "food",
+          "walking_distance_km": 8.1
+        },
+        {
+          "day": 4,
+          "estimated_daily_cost_local": 1600,
+          "highlight_description": "Step into the Old City’s timeless side—stroll Yu Garden’s pavilions and ponds, visit the City God Temple, bargain along Old Street, and relax with a traditional tea tasting.",
+          "main_area": "Old City (Yuyuan) & City God Temple Bazaar",
+          "must_see_landmark": "Yu Garden",
+          "theme": "culture",
+          "walking_distance_km": 6.6
+        }
+      ],
+      "overall_summary": "Four balanced days in Shanghai blend waterfront heritage, skyline glamour, leafy café culture, and the classical charm of the Old City—delivering culture, modern icons, and standout food across core neighborhoods.",
+      "risk_flags": {
+        "high_walking_load": false,
+        "over_budget": false
+      },
+      "trip_meta": {
+        "budget_total_local": 8000,
+        "budget_total_usd": 1120,
+        "days": 4,
+        "travel_style": "midrange",
+        "traveler_profile": "solo"
+      }
+    }
+  }
